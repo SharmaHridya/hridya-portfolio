@@ -169,3 +169,24 @@
 .scroll-cue {
   animation: scroll-cue 1.8s var(--ease-out-expo) infinite;
 }
+
+/* Hero claw: a striped steel cable and a gentle idle sway around the top of the cable. */
+.claw-stripes {
+  background: repeating-linear-gradient(to bottom, var(--color-ink) 0 6px, #d9d8d2 6px 10px);
+}
+@keyframes claw-sway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+.claw-sway {
+  transform-origin: 50% 0;
+  animation: claw-sway 3.2s ease-in-out infinite;
+}
+.claw-steel {
+  background: linear-gradient(90deg, #8f8e88, #ecebe6 45%, #b9b8b2 70%, #8f8e88);
+}
