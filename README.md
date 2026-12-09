@@ -52,4 +52,4 @@ No tokens are ever sent to the browser.
    - `CONTACT_TO_EMAIL` — where messages should arrive
    - `CONTACT_FROM_EMAIL` — optional; a sender on a domain you verified in Resend. The default `onboarding@resend.dev` only delivers to the email you signed up to Resend with.
    - `GITHUB_TOKEN` — optional; a token with no scopes raises GitHub's limit from 60 to 5,000 requests/hour
-3. If your URL is not `hridya-sharma.vercel.app`, replace that domain in `index.html`, `public/robots.txt` and `public/sitemap.xml`.
+3. If your URL is not `hridya-portfolio.vercel.app`, replace that domain in `index.html`, `public/robots.txt` and `public/sitemap.xml`.
