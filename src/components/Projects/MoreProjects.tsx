@@ -1,9 +1,10 @@
 import { miniProjects } from '../../data/projects'
 import { RevealGroup, RevealItem } from '../ui/Reveal'
 
-export function MoreProjects() {
+/** `flush` drops the top rule and spacing, for when nothing sits above it. */
+export function MoreProjects({ flush = false }: { flush?: boolean }) {
   return (
-    <div className="mt-20 border-t border-ink pt-10">
+    <div className={flush ? '' : 'mt-20 border-t border-ink pt-10'}>
       <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
         <h3 className="text-2xl font-semibold md:text-3xl">More from the workbench</h3>
         <p className="font-mono text-xs text-muted">Smaller builds, notebooks and early experiments</p>

@@ -50,7 +50,7 @@ export function About() {
 
             <DoodleBoard />
 
-            <RevealGroup className="mt-14 grid gap-4 sm:grid-cols-2" gap={0.07}>
+            <RevealGroup className="mt-14 grid gap-4 md:grid-cols-3" gap={0.07}>
               {personalityCards.map((card) => (
                 <RevealItem key={card.n}>
                   <motion.article
@@ -67,7 +67,7 @@ export function About() {
                       <span className="font-mono text-xs text-muted">{card.n}</span>
                       <span
                         className="grid size-10 place-items-center rounded-full font-display text-lg font-semibold transition-transform duration-500 group-hover:rotate-[360deg]"
-                        style={{ background: `${card.accent}22`, color: card.accent === '#B6A6D9' ? '#5b4a8f' : card.accent }}
+                        style={{ background: `${card.accent}22`, color: card.accent }}
                         aria-hidden
                       >
                         {card.glyph}

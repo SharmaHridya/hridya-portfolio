@@ -1,14 +1,15 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { About } from '../../components/About/About'
+import { Astronaut } from '../../components/Astronaut/Astronaut'
 import { BeyondCode } from '../../components/BeyondCode/BeyondCode'
 import { Contact } from '../../components/Contact/Contact'
-import { CuriosityLab } from '../../components/CuriosityLab/CuriosityLab'
-import { Hero } from '../../components/Hero/Hero'
+import { CosmosHero } from '../../components/Cosmos/CosmosHero'
+import { WorkIndex } from '../../components/Cosmos/WorkIndex'
 import { Journey } from '../../components/Journey/Journey'
-import { Process } from '../../components/Process/Process'
-import { Projects } from '../../components/Projects/Projects'
 import { Workspace } from '../../components/Workspace/Workspace'
+
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Home() {
   const { hash } = useLocation()
@@ -27,12 +28,13 @@ export default function Home() {
 
   return (
     <>
-      <Hero />
+      {/* The cosmos hero, with the projects inside it as five worlds. Earlier prototypes stay in the repo for comparison:
+          components/Hero (claw machine), components/Vault (ancient vault), components/Projects (the old section). */}
+      <CosmosHero />
+      <Astronaut />
+      <WorkIndex visible={reducedMotion} />
       <About />
-      <Projects />
-      <CuriosityLab />
       <Workspace />
-      <Process />
       <BeyondCode />
       <Journey />
       <Contact />

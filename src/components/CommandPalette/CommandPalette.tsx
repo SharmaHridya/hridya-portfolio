@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, AtSign, BookOpen, Briefcase, CornerDownLeft, FileText, FlaskConical, Home, Layers, MessageCircle, Search, Sparkles, User } from 'lucide-react'
+import { ArrowRight, AtSign, BookOpen, Briefcase, CornerDownLeft, FileText, Home, Layers, MessageCircle, Search, User } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { easeOutExpo } from '../../animations/variants'
@@ -51,8 +51,6 @@ function Palette({ onClose }: { onClose: () => void }) {
       { id: 'home', group: 'Navigate', label: 'Go to Home', icon: <Home />, run: section('home') },
       { id: 'about', group: 'Navigate', label: 'Read About Me', keywords: 'bio person', icon: <User />, run: section('about') },
       { id: 'projects', group: 'Navigate', label: 'Explore Projects', keywords: 'work portfolio', icon: <Briefcase />, run: section('projects') },
-      { id: 'lab', group: 'Navigate', label: 'Open Curiosity Lab', keywords: 'learning topics', icon: <FlaskConical />, run: section('lab') },
-      { id: 'ml', group: 'Navigate', label: 'Try the ML Playground', keywords: 'gradient descent regression machine learning', icon: <Sparkles />, run: section('ml-playground') },
       { id: 'workspace', group: 'Navigate', label: 'Live GitHub & LeetCode', keywords: 'commits repos stats', icon: <Layers />, run: section('workspace') },
       { id: 'beyond', group: 'Navigate', label: 'Beyond Code', keywords: 'debate speaking mun rabbit holes books quotes words that stayed', icon: <MessageCircle />, run: section('beyond') },
       { id: 'journey', group: 'Navigate', label: 'My Journey', keywords: 'timeline milestones', icon: <BookOpen />, run: section('journey') },

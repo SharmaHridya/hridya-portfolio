@@ -26,7 +26,7 @@ export function DraftBadge({ children = 'Draft · to be written', className }: {
 const STATUS_STYLES: Record<string, string> = {
   LEARNING: 'bg-cobalt/10 text-cobalt-deep',
   EXPERIMENTING: 'bg-tangerine/15 text-[#a2491a]',
-  EXPLORING: 'bg-lavender/30 text-[#4d3d7a]',
+  EXPLORING: 'bg-lavender/20 text-lavender',
 }
 
 export function StatusPill({ status }: { status: string }) {

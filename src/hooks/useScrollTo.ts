@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { scrollToElement } from '../lib/smoothScroll'
 
 /** Scrolls to a section on the home page, navigating there first from other routes. */
 export function useScrollTo() {
@@ -13,7 +14,7 @@ export function useScrollTo() {
       }
       const el = document.getElementById(id)
       if (!el) return
-      el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      scrollToElement(el)
       history.replaceState(null, '', id === 'home' ? '/' : `#${id}`)
       // Move focus for keyboard and screen-reader users without a second scroll jump.
       el.setAttribute('tabindex', '-1')
