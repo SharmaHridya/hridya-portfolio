@@ -41,7 +41,9 @@ export function Workspace() {
   const github = useJson<GitHubData>('/api/github', { pollMs: 60_000, fallback: browserFallback })
 
   return (
-    <section id="workspace" aria-labelledby="workspace-title" className="border-t border-line bg-ink py-24 text-paper md:py-32">
+    <section id="workspace" aria-labelledby="workspace-title" className="border-t border-line bg-ink py-24 text-paper md:py-32"
+      // This section was drawn as the dark inverse of the page; on the night palette it swaps back so its parts keep their contrast.
+      style={{ '--color-ink': '#0d0b24', '--color-paper': '#ecebf8' } as React.CSSProperties}>
       <div className="container-x">
         <div className="[&_.label]:text-paper/60 [&_.bg-line]:bg-paper/15">
           <SectionHeader

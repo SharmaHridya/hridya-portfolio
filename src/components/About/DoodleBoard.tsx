@@ -35,7 +35,10 @@ export function DoodleBoard() {
   const reduced = useReducedMotion()
   const box = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const inView = useInView(box, { once: true, margin: '0px 0px -25% 0px' })
+  // Writes only while at least half the notebook is on screen; scrolling away pauses it where it is.
+  const inView = useInView(box, { amount: 0.5 })
+  const elapsed = useRef(0)
+  const playedRun = useRef(0)
   const textRefs = useRef<(SVGTextElement | null)[]>([])
   const pathRefs = useRef<(SVGPathElement | null)[]>([])
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
@@ -107,19 +110,24 @@ export function DoodleBoard() {
     // `endpoints` only reads refs, which are settled once `sizes` has been measured.
   }, [sizes])
 
-  // Play the timeline once the board scrolls into view (and again on replay).
+  // Play the timeline while the board is in view, resuming from where it paused (and from the start on replay).
   useEffect(() => {
     if (!timeline || !inView) return
     if (reduced) {
       setT(timeline.total)
       return
     }
+    if (playedRun.current !== run) {
+      playedRun.current = run
+      elapsed.current = 0
+    }
     let raf = 0
-    const start = performance.now()
+    let last = performance.now()
     const tick = (now: number) => {
-      const elapsed = now - start
-      setT(Math.min(elapsed, timeline.total))
-      if (elapsed < timeline.total) raf = requestAnimationFrame(tick)
+      elapsed.current = Math.min(timeline.total, elapsed.current + (now - last))
+      last = now
+      setT(elapsed.current)
+      if (elapsed.current < timeline.total) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
@@ -184,7 +192,7 @@ export function DoodleBoard() {
       <div className="mb-3 flex items-center justify-between gap-4">
         <span className="label">Fig. 02 — a note, written live</span>
         <span className="font-mono text-[0.68rem] text-muted" aria-live="polite">
-          {drawMode ? 'Your turn: draw anywhere on the page' : done ? 'Done. Want to add something?' : sizes && inView ? 'writing…' : ''}
+          {drawMode ? 'Your turn: draw anywhere on the page' : done ? 'Done. Want to add something?' : sizes && inView ? 'writing…' : t > 0 ? 'paused' : ''}
         </span>
       </div>
 

@@ -28,7 +28,6 @@ export const navItems: NavItem[] = [
   { id: 'home', label: 'Home' },
   { id: 'about', label: 'About' },
   { id: 'projects', label: 'Projects' },
-  { id: 'lab', label: 'Curiosity Lab' },
   { id: 'beyond', label: 'Beyond Code' },
   { id: 'contact', label: 'Contact' },
 ]

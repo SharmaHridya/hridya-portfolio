@@ -1,10 +1,9 @@
 // Personality cards (About) and the rabbit-hole scrapbook (Beyond Code).
 
 export const personalityCards = [
-  { n: '01', title: 'The Builder', body: 'I enjoy turning ideas into working applications.', accent: '#3657D6', glyph: '▲' },
-  { n: '02', title: 'The Curious One', body: 'Always exploring new technologies and concepts.', accent: '#F28B54', glyph: '?' },
-  { n: '03', title: 'The Speaker', body: 'I enjoy presenting ideas and communicating with people.', accent: '#B6A6D9', glyph: '“' },
-  { n: '04', title: 'The Debater', body: 'I like questioning assumptions and exploring different perspectives.', accent: '#202124', glyph: '⇄' },
+  { n: '01', title: 'The Builder', body: 'I enjoy turning ideas into working applications.', accent: '#93A3FF', glyph: '▲' },
+  { n: '02', title: 'The Speaker', body: 'I enjoy presenting ideas and communicating with people.', accent: '#C3B4EE', glyph: '“' },
+  { n: '03', title: 'The Debater', body: 'I like questioning assumptions and exploring different perspectives.', accent: '#FF9B66', glyph: '⇄' },
 ]
 
 export type RabbitHole = {

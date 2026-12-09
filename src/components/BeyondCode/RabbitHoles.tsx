@@ -10,7 +10,7 @@ const CATEGORY_TINT: Record<string, string> = {
   Technology: '#3657D6',
   Science: '#F28B54',
   Ideas: '#B6A6D9',
-  Experiment: '#202124',
+  Experiment: '#ecebf8',
   'Beyond engineering': '#7fa86b',
 }
 

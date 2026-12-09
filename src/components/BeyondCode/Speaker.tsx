@@ -6,10 +6,9 @@ import { cn } from '../../utils/format'
 import { Modal } from '../ui/Modal'
 import { RevealGroup, RevealItem } from '../ui/Reveal'
 import { DraftBadge } from '../ui/Tag'
-import { SlideDeck } from './SlideDeck'
 import { SubHeading } from './SubHeading'
 
-const TINTS = ['#3657D6', '#F28B54', '#B6A6D9', '#202124', '#b9b9b2']
+const TINTS = ['#93A3FF', '#FF9B66', '#C3B4EE', '#7FD4FF', '#B9B9D2']
 
 // Grid placement on large screens: the first card is tall, a video card spans two columns.
 const span = (s: SpeakingEntry, i: number) => cn(i === 0 && 'lg:row-span-2', s.media?.type === 'video' && 'lg:col-span-2')
@@ -86,8 +85,6 @@ export function Speaker() {
           </RevealItem>
         ))}
       </RevealGroup>
-
-      <SlideDeck />
 
       <Modal open={!!open} onClose={() => setOpen(null)} labelledBy="speaking-title" wide={open?.media?.type === 'video'}>
         {open && (

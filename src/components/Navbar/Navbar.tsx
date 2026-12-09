@@ -20,14 +20,21 @@ export function Navbar() {
   const scrollTo = useScrollTo()
   const palette = usePalette()
   const [scrolled, setScrolled] = useState(false)
+  // True while the header sits over a section marked data-nav-dark="true" (the vault).
+  const [dark, setDark] = useState(false)
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24)
+      const darkEl = document.querySelector<HTMLElement>('[data-nav-dark]')
+      const r = darkEl?.getBoundingClientRect()
+      setDark(!!r && darkEl?.dataset.navDark === 'true' && r.top <= 32 && r.bottom > 32)
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [pathname])
 
   return (
     <>
@@ -40,7 +47,10 @@ export function Navbar() {
       <header
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300',
-          scrolled ? 'border-b border-line bg-paper/95 backdrop-blur-md' : 'border-b border-transparent',
+          !scrolled && 'border-b border-transparent',
+          scrolled && !dark && 'border-b border-line bg-paper/95 backdrop-blur-md',
+          scrolled && dark && 'border-b border-white/[0.06] bg-[#06070a]/55 backdrop-blur-xl',
+          dark && 'text-white',
         )}
       >
         <nav className="container-x flex h-16 items-center justify-between gap-4" aria-label="Primary">
@@ -55,7 +65,11 @@ export function Navbar() {
             className="group flex items-center gap-3"
             aria-label={`${profile.name}, home`}
           >
-            <span className="relative grid size-9 place-items-center rounded-[10px] bg-ink font-display text-[15px] font-bold text-paper transition-transform duration-500 group-hover:-rotate-6">
+            <span className={cn(
+                'relative grid size-9 place-items-center rounded-[10px] font-display text-[15px] font-bold transition-[transform,background-color,color] duration-500 group-hover:-rotate-6',
+                dark ? 'bg-white text-[#0a0a14]' : 'bg-ink text-paper',
+              )}
+            >
               {profile.initials}
               <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-paper bg-tangerine" />
             </span>
@@ -63,7 +77,7 @@ export function Navbar() {
           </Link>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            <ul className="flex items-center gap-1">
+            <ul className={cn('flex items-center gap-1', dark && 'glass rounded-full p-1')}>
               {LINKS.map((link) => (
                 <li key={link.label}>
                   <a
@@ -71,7 +85,10 @@ export function Navbar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${link.label} (opens in a new tab)`}
-                    className="flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[0.9rem] text-ink/75 transition-colors duration-300 hover:bg-ink hover:text-paper sm:px-3.5"
+                    className={cn(
+                      'flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[0.9rem] transition-colors duration-300 sm:px-3.5',
+                      dark ? 'text-white/80 hover:bg-white hover:text-[#0a0a14]' : 'text-ink/75 hover:bg-ink hover:text-paper',
+                    )}
                   >
                     {link.icon}
                     <span className="hidden sm:inline">{link.label}</span>
@@ -81,7 +98,12 @@ export function Navbar() {
             </ul>
             <button
               onClick={palette.open}
-              className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 font-mono text-[0.72rem] text-ink/75 transition-colors hover:border-ink hover:text-ink"
+              className={cn(
+                'flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[0.72rem] transition-colors',
+                dark
+                  ? 'border-white/20 bg-white/5 text-white/80 hover:border-white hover:text-white'
+                  : 'border-line bg-card text-ink/75 hover:border-ink hover:text-ink',
+              )}
               aria-label="Open command palette"
               aria-keyshortcuts="Control+K Meta+K"
             >
