@@ -23,7 +23,7 @@ export function Process() {
   const stage = processStages[active]
 
   return (
-    <section id="process" aria-labelledby="process-title" className="border-t border-line py-24 md:py-32">
+    <section id="process" aria-labelledby="process-title" className="py-24 md:py-32">
       <div className="container-x">
         <SectionHeader
           id="process-title"

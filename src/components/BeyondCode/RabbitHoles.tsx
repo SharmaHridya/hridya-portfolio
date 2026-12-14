@@ -6,17 +6,6 @@ import { DraftBadge } from '../ui/Tag'
 import { SubHeading } from './SubHeading'
 import { WordsThatStayed } from './WordsThatStayed'
 
-const CATEGORY_TINT: Record<string, string> = {
-  Technology: '#3657D6',
-  Science: '#F28B54',
-  Ideas: '#B6A6D9',
-  Experiment: '#ecebf8',
-  'Beyond engineering': '#7fa86b',
-}
-
-// Slight, fixed rotations give the scrapbook its pinned-paper feel without randomness between renders.
-const TILT = [-1.2, 0.8, -0.4, 1.1, -0.9, 0.5]
-
 export function RabbitHoles() {
   // "Beyond engineering" is the book of quotations below, not a scrapbook entry.
   const categories = ['All', ...new Set(rabbitHoles.map((r) => r.category)), 'Beyond engineering']
@@ -26,8 +15,7 @@ export function RabbitHoles() {
   return (
     <div>
       <SubHeading
-        letter="C"
-        kicker="The curious one"
+        kicker="Reading & rabbit holes"
         title={
           <>
             Things that send me down <span className="serif-italic">rabbit holes.</span>
@@ -35,13 +23,16 @@ export function RabbitHoles() {
         }
       />
 
-      <div className="mb-8 flex flex-wrap gap-1.5" role="group" aria-label="Filter entries by category">
+      <div className="mb-10 flex flex-wrap items-center gap-x-5 gap-y-2" role="group" aria-label="Filter entries by category">
         {categories.map((c) => (
           <button
             key={c}
             onClick={() => setCat(c)}
             aria-pressed={cat === c}
-            className={cn('rounded-full border px-3 py-1 font-mono text-xs transition-colors', cat === c ? 'border-ink bg-ink text-paper' : 'border-ink/15 hover:border-ink/50')}
+            className={cn(
+              'py-1 text-[0.95rem] underline-offset-[6px] transition-colors duration-300',
+              cat === c ? 'text-ink underline decoration-accent' : 'text-muted hover:text-ink',
+            )}
           >
             {c}
           </button>
@@ -50,33 +41,26 @@ export function RabbitHoles() {
 
       {(cat === 'All' || cat === 'Beyond engineering') && <WordsThatStayed />}
 
-      <ul className="columns-1 gap-5 sm:columns-2 lg:columns-3">
-        {list.map((r, i) => (
+      <ul className="columns-1 gap-x-10 sm:columns-2 lg:columns-3">
+        {list.map((r) => (
           <motion.li
             key={r.title}
             layout
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            whileHover={{ rotate: 0, y: -3 }}
-            style={{ rotate: TILT[i % TILT.length] }}
-            className={cn(
-              'mb-5 break-inside-avoid rounded-2xl border p-6',
-              r.placeholder ? 'border-dashed border-ink/30 bg-transparent' : 'border-line bg-card shadow-[0_18px_40px_-30px_rgba(32,33,36,0.4)]',
-            )}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className={cn('mb-10 break-inside-avoid border-t pt-5', r.placeholder ? 'border-dashed border-ink/25' : 'border-line')}
           >
-            <div className="flex items-center justify-between gap-3 font-mono text-[0.68rem]">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full" style={{ background: CATEGORY_TINT[r.category] }} aria-hidden />
-                {r.category}
-              </span>
+            <div className="flex items-baseline justify-between gap-3 font-mono text-[0.8rem]">
+              <span className="text-accent">{r.category}</span>
               <span className="text-muted">{r.date}</span>
             </div>
-            <h4 className="mt-4 text-xl leading-snug font-semibold">{r.title}</h4>
-            <p className="mt-2 text-sm text-ink/75">{r.description}</p>
+            <h4 className="mt-3 text-xl leading-snug font-medium tracking-[-0.02em]">{r.title}</h4>
+            <p className="mt-2 text-[1rem] leading-relaxed text-ink/80">{r.description}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               {r.resource && (
-                <a href={r.resource.url} target="_blank" rel="noopener noreferrer" className="link-underline text-sm text-cobalt-deep">
+                <a href={r.resource.url} target="_blank" rel="noopener noreferrer" className="link-underline text-[0.95rem] text-ink/85 hover:text-accent">
                   {r.resource.label} ↗<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               )}

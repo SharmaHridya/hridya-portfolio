@@ -52,47 +52,65 @@ export const ERAS: Era[] = [
   { year: 'Next', title: 'Where to next', caption: 'Follow a pathway into the rest of me.', passage: 'Where to next?' },
 ]
 
-// Scroll weight of each morph (shape k → k+1).
-const SEGMENTS = [
-  1.1, // genesis → galaxy
-  0.85, 0.85, 0.85, 0.85, 0.85, // galaxy … chip → network
-  1.1, // network → name
-  1, // name → core
-  1, // core → first world
-  1.15, 1.15, 1.15, 1.15, // world → world
-  1.3, // last world → pathways
-]
+/**
+ * A route through the shapes. The home page runs genesis → the work → pathways; the optional origins page runs the
+ * history of curiosity (genesis → … → the name). Indices are shape indices, so the engine draws the same formations.
+ */
+export type Sequence = { shapes: number[]; segs: number[]; total: number }
+
 const HOLD_START = 0.35
 const HOLD_END = 0.6
-/** Share of segment k spent holding shape k before the morph starts. Worlds hold longer, so there's time to read. */
-const holdShare = (k: number) => (isWorld(k) ? 0.55 : k === CORE_INDEX ? 0.4 : 0.3)
-const TOTAL = HOLD_START + SEGMENTS.reduce((a, b) => a + b, 0) + HOLD_END
+/** Scroll weight of the morph from shape a to shape b. */
+const weight = (a: number, b: number) =>
+  b === FLOW_INDEX ? 1.3 : isWorld(a) && isWorld(b) ? 1.15 : a === GENESIS_INDEX || b === NAME_INDEX ? 1.1 : a === CORE_INDEX || b === CORE_INDEX ? 1 : 0.85
+/** Share of a segment spent holding its first shape before the morph starts. Worlds hold longer, so there's time to read. */
+const holdShare = (shape: number) => (isWorld(shape) ? 0.55 : shape === CORE_INDEX ? 0.4 : 0.3)
+
+export function makeSequence(shapes: number[]): Sequence {
+  const segs = shapes.slice(1).map((b, k) => weight(shapes[k], b))
+  return { shapes, segs, total: HOLD_START + segs.reduce((a, b) => a + b, 0) + HOLD_END }
+}
+
+/** Home: the name, then the solar system of the work as a brief way into the project index. */
+export const HOME = makeSequence([GENESIS_INDEX, CORE_INDEX])
+/** The pathways map, on its own after the projects. */
+export const PATHWAYS = makeSequence([FLOW_INDEX])
+/** Origins: the standalone history of curiosity, ending on the name. */
+export const ORIGINS = makeSequence(Array.from({ length: NAME_INDEX + 1 }, (_, k) => k))
+
+/** Height of a sequence's scroll track, in svh: one screen plus ~63svh per unit of scroll weight. */
+export const trackSvh = (seq: Sequence) => Math.round(100 + seq.total * 63)
 
 export type Stage = { a: number; b: number; t: number }
 
 /** Scroll progress (0–1) → which two shapes are blending and how far (t, 0–1). */
-export function timeline(p: number): Stage {
-  let x = Math.min(Math.max(p, 0), 1) * TOTAL
-  if (x < HOLD_START) return { a: 0, b: 0, t: 0 }
+export function timeline(p: number, seq: Sequence = HOME): Stage {
+  const { shapes, segs, total } = seq
+  let x = Math.min(Math.max(p, 0), 1) * total
+  if (x < HOLD_START) return { a: shapes[0], b: shapes[0], t: 0 }
   x -= HOLD_START
-  for (let k = 0; k < SEGMENTS.length; k++) {
-    if (x < SEGMENTS[k]) {
-      const local = x / SEGMENTS[k]
-      const hold = holdShare(k)
-      return { a: k, b: k + 1, t: Math.min(Math.max((local - hold) / (1 - hold), 0), 1) }
+  for (let k = 0; k < segs.length; k++) {
+    if (x < segs[k]) {
+      const local = x / segs[k]
+      const hold = holdShare(shapes[k])
+      return { a: shapes[k], b: shapes[k + 1], t: Math.min(Math.max((local - hold) / (1 - hold), 0), 1) }
     }
-    x -= SEGMENTS[k]
+    x -= segs[k]
   }
-  return { a: FLOW_INDEX, b: FLOW_INDEX, t: 0 }
+  const last = shapes[shapes.length - 1]
+  return { a: last, b: last, t: 0 }
 }
 
 /** The shape that dominates at this stage. */
 export const dominant = (s: Stage) => (s.t > 0.5 ? s.b : s.a)
 
-/** Scroll progress at the middle of shape k's hold, for jumping straight to it. */
-export function holdProgress(k: number): number {
-  if (k <= 0) return (HOLD_START + holdShare(0) * SEGMENTS[0]) / 2 / TOTAL
-  if (k >= FLOW_INDEX) return (TOTAL - HOLD_END * 0.4) / TOTAL
-  const before = SEGMENTS.slice(0, k).reduce((a, b) => a + b, 0)
-  return (HOLD_START + before + (holdShare(k) / 2) * SEGMENTS[k]) / TOTAL
+/** Scroll progress at the middle of a shape's hold, for jumping straight to it. Unknown shapes map to the start. */
+export function holdProgress(shape: number, seq: Sequence = HOME): number {
+  const { shapes, segs, total } = seq
+  const k = Math.max(0, shapes.indexOf(shape))
+  if (segs.length === 0) return 0.5
+  if (k === 0) return (HOLD_START + holdShare(shapes[0]) * segs[0]) / 2 / total
+  if (k === shapes.length - 1) return (total - HOLD_END * 0.4) / total
+  const before = segs.slice(0, k).reduce((a, b) => a + b, 0)
+  return (HOLD_START + before + (holdShare(shapes[k]) / 2) * segs[k]) / total
 }

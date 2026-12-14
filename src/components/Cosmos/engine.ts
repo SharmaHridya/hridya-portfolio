@@ -1,4 +1,4 @@
-import { CORE_INDEX, FLOW_INDEX, NAME_INDEX, WORLD_COUNT, WORLD_START, isWorld, timeline } from './timeline'
+import { CORE_INDEX, FLOW_INDEX, HOME, NAME_INDEX, WORLD_COUNT, WORLD_START, isWorld, timeline, type Sequence } from './timeline'
 
 /**
  * Canvas particle engine for the cosmos hero.
@@ -13,42 +13,34 @@ import { CORE_INDEX, FLOW_INDEX, NAME_INDEX, WORLD_COUNT, WORLD_START, isWorld, 
 type RGB = [number, number, number]
 
 const TAU = Math.PI * 2
+// Warm graphite palette: every shape is drawn in ivory, with small shifts in warmth between eras, and the
+// single brass accent marks what matters (hotspots, queries, orders in flight). No hues, no neon.
+const IVORY: RGB = [236, 229, 216]
 const COLORS: RGB[] = [
-  [226, 220, 255], // genesis: the name in a galaxy
-  [176, 194, 255], // galaxy
-  [118, 212, 255], // earth
-  [255, 194, 112], // pyramid
-  [255, 226, 180], // printing press
-  [126, 255, 190], // transistor
-  [172, 142, 255], // neural network
-  [236, 232, 255], // name
-  [255, 230, 200], // the work: core star
-  [255, 205, 150], // world: CartVerse
-  [214, 208, 255], // world: Inkwell
-  [130, 205, 255], // world: Urban Heat
-  [180, 160, 255], // world: HSN Matcher
-  [120, 255, 190], // world: P2P Storage
-  [138, 230, 255], // pathways
+  IVORY, // genesis: the name as a star chart
+  [214, 206, 192], // galaxy
+  [206, 198, 184], // earth
+  [214, 196, 166], // pyramid
+  [226, 216, 196], // printing press
+  [208, 201, 188], // transistor
+  [220, 211, 194], // neural network
+  IVORY, // name
+  [240, 233, 218], // the work: core star
+  [226, 216, 196], // world: CartVerse
+  [216, 208, 194], // world: Inkwell
+  [222, 208, 186], // world: Urban Heat
+  [226, 216, 196], // world: HSN Matcher
+  [214, 206, 192], // world: P2P Storage
+  [224, 215, 198], // pathways
 ]
 /** Highlight colour per shape, for particles with brightness ≥ 1.5 (hotspots, pulses, queries, chunks). */
-const ACCENTS: RGB[] = COLORS.map((c) => c)
-ACCENTS[CORE_INDEX] = [255, 255, 255]
-ACCENTS[WORLD_START] = [120, 225, 255] // checkout pulses
-ACCENTS[WORLD_START + 1] = [150, 110, 255] // ink
-ACCENTS[WORLD_START + 2] = [255, 130, 80] // heat
-ACCENTS[WORLD_START + 3] = [255, 236, 150] // the query and its nearest matches
-ACCENTS[WORLD_START + 4] = [255, 255, 255] // chunks in flight
+const BRASS: RGB = [196, 170, 131]
+const ACCENTS: RGB[] = COLORS.map(() => BRASS)
+ACCENTS[CORE_INDEX] = [240, 233, 218]
+ACCENTS[WORLD_START + 2] = [206, 160, 118] // heat: the one warmer note
 const ACCENT_MIN = 1.5
-const HOT: RGB = [255, 244, 228]
-const SYNAPSE: RGB = [120, 220, 255]
-/** The holographic chrome sweep across the name at genesis: violet → white → cyan. */
-const HOLO: RGB[] = [
-  [182, 150, 255],
-  [255, 246, 255],
-  [128, 228, 255],
-]
-/** Share of particles that write the name at genesis (the first ones, so the same neurons form the name later). */
-const GENESIS_NAME_SHARE = 0.7
+const HOT: RGB = [240, 233, 218]
+const SYNAPSE: RGB = BRASS
 /** Vertical offset of the genesis name (shape units): a little above centre, leaving room for the title below. */
 const GENESIS_Y = -0.1
 
@@ -160,14 +152,37 @@ const NET_EDGES: [number, number][] = []
       for (let b = 0; b < NET_LAYERS[l + 1]; b++) NET_EDGES.push([starts[l] + a, starts[l + 1] + b])
 }
 
-// World geometry. HSN Matcher: six clusters in embedding space.
-const HSN_CENTERS: [number, number, number][] = [
-  [-0.55, -0.35, 0.2],
-  [0.5, -0.45, -0.25],
-  [0.15, 0.1, 0.6],
-  [-0.4, 0.45, -0.35],
-  [0.6, 0.4, 0.2],
-  [-0.05, -0.05, -0.65],
+// World geometry. HSN Matcher: six clusters of codes, laid out on a radar disc (x, z).
+const HSN_CENTERS: [number, number][] = [
+  [-0.7, 0.26],
+  [0.64, -0.32],
+  [0.2, 0.76],
+  [-0.5, -0.46],
+  [0.76, 0.28],
+  [-0.06, -0.82],
+]
+/** Where the query pings from, in turn; each sits between clusters so its nearest three change. */
+const HSN_QUERIES: [number, number][] = [
+  [-0.2, 0.1],
+  [0.35, 0.3],
+  [0.15, -0.4],
+  [-0.45, -0.05],
+]
+// CartVerse: the basket is a trapezoid prism (open top), drawn as wire mesh.
+const CART_TOP = { x0: -0.8, x1: 0.8, z: 0.46, y: -0.22 }
+const CART_BOT = { x0: -0.6, x1: 0.62, z: 0.36, y: 0.38 }
+const CART_WHEELS: [number, number][] = [
+  [-0.5, -0.34],
+  [-0.5, 0.34],
+  [0.52, -0.34],
+  [0.52, 0.34],
+]
+/** Product boxes that drop into the basket: landing spot (x, z) and resting height. */
+const CART_BOXES: [number, number, number][] = [
+  [-0.32, -0.12, 0.26],
+  [0.22, 0.1, 0.26],
+  [-0.02, -0.05, 0.06],
+  [0.38, -0.14, 0.1],
 ]
 // P2P Storage: eight peers on a sphere, each linked to its three nearest.
 const P2P_NODES: [number, number, number][] = [
@@ -217,6 +232,10 @@ export class Cosmos {
   highlight = -1
   /** Called with section-node positions (CSS px, relative to the canvas) whenever the layout changes. */
   onLayout?: (nodes: NodePoint[]) => void
+  /** Called with the pathway route (the section nodes plus one waypoint, in route order) whenever the layout changes. */
+  onPath?: (route: NodePoint[]) => void
+  /** The moon's disc (CSS px, relative to the canvas) while it is up, so background stars don't shine through it. */
+  moon: { x: number; y: number; r: number } | null = null
   /** Called with the genesis name's vertical bounds (CSS px, relative to the canvas) whenever the layout changes. */
   onName?: (box: { top: number; bottom: number }) => void
   /** Called once the shapes are sampled and drawing has started. */
@@ -232,14 +251,17 @@ export class Cosmos {
   private ctx: CanvasRenderingContext2D
   private n: number
   private subN: number
-  private genN: number
   private rnd: Float32Array
   private name: Float32Array = new Float32Array(0)
   private press: Float32Array = new Float32Array(0)
   private burst: Float32Array
   private edgesAll: Uint16Array = new Uint16Array(0)
-  private edgesSub: Uint16Array = new Uint16Array(0)
-  private edgesGen: Uint16Array = new Uint16Array(0)
+  /** Genesis star chart: evenly spaced stars along the letters, their magnitudes and the lines between them. */
+  private chart: Float32Array = new Float32Array(0)
+  private chartN = 1
+  private chartMag: Float32Array = new Float32Array(0)
+  private chartSize: Float32Array = new Float32Array(0)
+  private edgesChart: Uint16Array = new Uint16Array(0)
   private px: Float32Array
   private py: Float32Array
   private vx: Float32Array
@@ -251,12 +273,13 @@ export class Cosmos {
   private cx = 0
   private cy = 0
   private nameScale = 1
-  private flowScale = 0.5
-  private flowY = -0.5
   private nodes: NodePoint[] = []
-  private starts: NodePoint[] = []
+  /** Pathways: the route through the section nodes (shape units), with a waypoint before the last stop. */
+  private route: NodePoint[] = []
+  private routeLen: number[] = []
   private pointer = { x: -1e4, y: -1e4 }
   private ignitedAt = -1
+  private seeded = false
   private destroyed = false
   private raf = 0
   private visible = true
@@ -272,24 +295,37 @@ export class Cosmos {
   private genesisScale = 1
   /** Background stars: x, y (0–1), depth, twinkle phase. */
   private stars: Float32Array
-  private meteors: { x: number; y: number; vx: number; vy: number; life: number }[] = []
-  private nextMeteor = 0
   private yaw = 0
   private pitch = 0
   private wcx = 0
   private wcy = 0
   private wr = 0.6
   private coreRx = 0.95
+  /** Where the solar system of the work sits: right of centre on wide screens, high on tall ones, leaving room for the index. */
+  private ccx = 0
+  private ccy = 0
   private sigilN: number
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private opts: { reduced: boolean; count: number; sections: number },
+    private opts: {
+      reduced: boolean
+      count: number
+      sections: number
+      /** Which shapes the scroll runs through. */
+      seq?: Sequence
+      /** Seconds the bang expands, and the moment (from ignition) it has fully settled into the first shape. */
+      boom?: number
+      settled?: number
+      /** Skip the bang: particles gather straight into the first shape from a loose cloud (used by the pathways map). */
+      instant?: boolean
+      /** Draw one world on its own, centred, with no sky (the small models beside each project). */
+      solo?: number
+    },
   ) {
     this.ctx = canvas.getContext('2d')!
     this.n = opts.count
     this.subN = Math.floor(this.n * 0.5)
-    this.genN = Math.floor(this.n * GENESIS_NAME_SHARE)
     this.sigilN = Math.floor(this.n * WORLD_SHARE)
     const rand = mulberry32(2026)
     this.rnd = new Float32Array(this.n * 6).map(() => rand())
@@ -304,7 +340,8 @@ export class Cosmos {
     this.py = new Float32Array(this.n)
     this.vx = new Float32Array(this.n)
     this.vy = new Float32Array(this.n)
-    const starCount = opts.count > 1200 ? 260 : 150
+    // Sparse: deep space should read as depth, not noise.
+    const starCount = opts.solo !== undefined ? 0 : opts.count > 1200 ? 60 : 34
     this.stars = new Float32Array(starCount * 4)
     for (let i = 0; i < starCount; i++) {
       this.stars[i * 4] = rand()
@@ -317,9 +354,9 @@ export class Cosmos {
     this.glow.width = this.glow.height = 64
     const g = this.glow.getContext('2d')!
     const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-    grad.addColorStop(0, 'rgba(255,255,255,1)')
-    grad.addColorStop(0.25, 'rgba(255,255,255,0.35)')
-    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    grad.addColorStop(0, 'rgba(240,233,218,1)')
+    grad.addColorStop(0.25, 'rgba(240,233,218,0.3)')
+    grad.addColorStop(1, 'rgba(240,233,218,0)')
     g.fillStyle = grad
     g.fillRect(0, 0, 64, 64)
 
@@ -328,14 +365,15 @@ export class Cosmos {
       this.visible = e.isIntersecting
       if (this.visible && !this.raf) this.raf = requestAnimationFrame(this.frame)
     })
-    if (opts.reduced) this.ignitedAt = -1e9
+    if (opts.reduced || opts.instant || opts.solo !== undefined) this.ignitedAt = -1e9
   }
 
   /** Waits for the display font, samples the text shapes, then starts drawing. */
   async start() {
     try {
       await Promise.all([
-        document.fonts.load('800 200px "Unbounded Variable"'),
+        document.fonts.load('500 200px "Geist Variable"'),
+        document.fonts.load('300 200px "Geist Variable"'),
         document.fonts.load('italic 600 200px "EB Garamond Variable"'),
       ])
     } catch {
@@ -344,16 +382,15 @@ export class Cosmos {
     // destroy() may have run while the fonts loaded (React StrictMode mounts twice in dev).
     if (this.destroyed) return
     const rand = mulberry32(7)
-    this.name = sampleText('HRIDYA', '800 220px "Unbounded Variable", sans-serif', this.n, rand)
+    this.name = sampleText('HRIDYA', '500 220px "Geist Variable", sans-serif', this.n, rand)
     this.press = sampleText('Aa', 'italic 600 300px "EB Garamond Variable", serif', this.n, rand, 1.25)
-    for (let i = 0; i < this.n; i++) {
-      const y = this.name[i * 2 + 1]
+    this.buildChart(sampleText('HRIDYA', '300 220px "Geist Variable", sans-serif', 6000, rand), rand)
+    for (let i = 0; i < this.chartN; i++) {
+      const y = this.chart[i * 2 + 1]
       if (y < this.nameTop) this.nameTop = y
       if (y > this.nameBottom) this.nameBottom = y
     }
     this.edgesAll = nearestEdges(this.name, this.n, 0.05)
-    this.edgesSub = nearestEdges(this.name, this.subN, 0.07)
-    this.edgesGen = nearestEdges(this.name, this.genN, 0.045)
     this.ready = true
     this.resize()
     this.ro.observe(this.canvas)
@@ -362,11 +399,99 @@ export class Cosmos {
     this.onReady?.()
   }
 
+  /**
+   * Picks evenly spaced stars from points sampled along thin letterforms (so they trace the strokes like a
+   * constellation), gives each a magnitude, and links each star to its two nearest neighbours.
+   */
+  private buildChart(pts: Float32Array, rand: () => number) {
+    // Dense enough that every stroke of every letter reads at a glance.
+    const want = this.n > 1200 ? 340 : 210
+    const total = pts.length / 2
+    let chosen: number[] = []
+    let dmin = 0.06
+    for (let tries = 0; tries < 14; tries++) {
+      chosen = []
+      const cell = dmin
+      const grid = new Map<string, number[]>()
+      for (let i = 0; i < total && chosen.length < want * 1.15; i++) {
+        const x = pts[i * 2], y = pts[i * 2 + 1]
+        const gx = Math.floor(x / cell), gy = Math.floor(y / cell)
+        let ok = true
+        for (let dx = -1; dx <= 1 && ok; dx++)
+          for (let dy = -1; dy <= 1 && ok; dy++)
+            for (const j of grid.get(`${gx + dx},${gy + dy}`) ?? []) {
+              if ((pts[j * 2] - x) ** 2 + (pts[j * 2 + 1] - y) ** 2 < dmin * dmin) {
+                ok = false
+                break
+              }
+            }
+        if (!ok) continue
+        chosen.push(i)
+        const k = `${gx},${gy}`
+        const list = grid.get(k)
+        if (list) list.push(i)
+        else grid.set(k, [i])
+      }
+      if (chosen.length >= want * 0.9) break
+      dmin *= 0.9
+    }
+    const m = chosen.length
+    this.chartN = Math.max(1, m)
+    this.chart = new Float32Array(m * 2)
+    this.chartMag = new Float32Array(m)
+    this.chartSize = new Float32Array(m)
+    chosen.forEach((src, i) => {
+      this.chart[i * 2] = pts[src * 2]
+      this.chart[i * 2 + 1] = pts[src * 2 + 1]
+      // Most stars are faint and small; a few are the chart's named stars.
+      const r = rand()
+      if (r < 0.1) {
+        this.chartMag[i] = 1
+        this.chartSize[i] = 3.3
+      } else if (r < 0.42) {
+        this.chartMag[i] = 0.8 + rand() * 0.1
+        this.chartSize[i] = 2.3 + rand() * 0.4
+      } else {
+        this.chartMag[i] = 0.55 + rand() * 0.2
+        this.chartSize[i] = 1.6 + rand() * 0.5
+      }
+    })
+    // Two nearest neighbours each, within reach, without duplicates.
+    const reach = dmin * 2.3
+    const seen = new Set<number>()
+    const edges: number[] = []
+    for (let i = 0; i < m; i++) {
+      const x = this.chart[i * 2], y = this.chart[i * 2 + 1]
+      const near: { j: number; d: number }[] = []
+      for (let j = 0; j < m; j++) {
+        if (j === i) continue
+        const d = (this.chart[j * 2] - x) ** 2 + (this.chart[j * 2 + 1] - y) ** 2
+        if (d < reach * reach) near.push({ j, d })
+      }
+      near.sort((p, q) => p.d - q.d)
+      for (const { j } of near.slice(0, 2)) {
+        const key = i < j ? i * 4096 + j : j * 4096 + i
+        if (seen.has(key)) continue
+        seen.add(key)
+        edges.push(i, j)
+      }
+    }
+    this.edgesChart = new Uint16Array(edges)
+  }
+
   destroy() {
     this.destroyed = true
     cancelAnimationFrame(this.raf)
     this.ro.disconnect()
     this.io.disconnect()
+  }
+
+  /** Ends the intro now: the particles glide (not jump) into the first shape. */
+  finishIntro() {
+    const done = (this.opts.settled ?? 3.4) * 1000
+    if (this.ignitedAt === -1e9) return
+    const now = performance.now()
+    if (this.ignitedAt < 0 || now - this.ignitedAt < done) this.ignitedAt = now - done
   }
 
   /** The big bang. Safe to call repeatedly. */
@@ -384,7 +509,8 @@ export class Cosmos {
     const rect = this.canvas.getBoundingClientRect()
     this.w = rect.width
     this.h = rect.height
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.w < 768 ? 1.5 : 2)
+    // 1.5× is sharp enough for soft glowing particles and draws ~45% fewer pixels per frame than 2× on Retina screens.
+    this.dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     this.canvas.width = Math.round(this.w * this.dpr)
     this.canvas.height = Math.round(this.h * this.dpr)
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
@@ -404,48 +530,57 @@ export class Cosmos {
     })
 
     // Worlds: left of centre on wide screens (the project panel sits on the right), upper half on tall ones.
-    if (wide) {
+    if (this.opts.solo !== undefined) {
+      // A model on its own: centred, with room for its dust ring.
+      this.scale = Math.min(this.w, this.h) / 2
+      this.wcx = 0
+      this.wcy = 0
+      this.wr = 0.56
+    } else if (wide) {
       this.wcx = -hw * 0.4
       this.wcy = 0.02
       this.wr = Math.min(0.6, hh * 0.6, hw * 0.4)
     } else {
+      // Smaller and higher than before, so the project's screenshot and text fit beneath it.
       this.wcx = 0
-      this.wcy = -hh * 0.42
-      this.wr = Math.min(hw * 0.62, hh * 0.3)
+      this.wcy = -hh * 0.55
+      this.wr = Math.min(hw * 0.5, hh * 0.2)
     }
-    this.coreRx = Math.min(0.95, hw * 0.82)
-    this.onWorld?.({ x: this.cx + this.wcx * this.scale, y: this.cy + this.wcy * this.scale, r: this.wr * this.scale })
-
-    // Pathways: the name rises and shrinks; the section nodes sit below it in two rows (wide) or two columns (tall).
-    this.nodes = []
-    const count = this.opts.sections
     if (wide) {
-      this.flowScale = 0.5
-      this.flowY = -hh * 0.5
-      const spread = Math.min(hw * 0.78, 1.35)
-      const top = Math.ceil(count / 2)
-      const rows = [top, count - top]
-      rows.forEach((m, r) => {
-        for (let j = 0; j < m; j++) {
-          const x = m === 1 ? 0 : -1 + (2 * j) / (top - 1) + (top - m) / (top - 1)
-          this.nodes.push({ x: x * spread, y: r === 0 ? hh * 0.08 : hh * 0.52 })
-        }
-      })
+      this.ccx = hw * 0.4
+      this.ccy = 0.04
+      this.coreRx = Math.min(0.72, hw * 0.42)
     } else {
-      this.flowScale = 0.82
-      this.flowY = -hh * 0.62
-      const spread = Math.min(hw * 0.5, 0.62)
-      const rows = Math.ceil(count / 2)
-      for (let k = 0; k < count; k++) {
-        const r = Math.floor(k / 2)
-        const lone = k === count - 1 && count % 2 === 1
-        this.nodes.push({ x: lone ? 0 : (k % 2 ? 1 : -1) * spread, y: -hh * 0.2 + (r * hh * 0.86) / Math.max(1, rows - 1) })
+      this.ccx = 0
+      this.ccy = -hh * 0.5
+      this.coreRx = Math.min(hw * 0.78, hh * 0.36)
+    }
+    // Instant and solo engines start as a loose cloud around the centre, so their first frames gather the shape.
+    if (!this.seeded && (this.opts.instant || this.opts.solo !== undefined)) {
+      this.seeded = true
+      for (let i = 0; i < this.n; i++) {
+        this.px[i] = this.cx + this.burst[i * 2] * this.scale * 0.6
+        this.py[i] = this.cy + this.burst[i * 2 + 1] * this.scale * 0.6
       }
     }
-    this.starts = this.nodes.map((nd) => ({
-      x: Math.max(-0.85, Math.min(0.85, nd.x * 0.45)) * this.flowScale,
-      y: this.flowY + 0.22 * this.flowScale,
-    }))
+    this.onWorld?.({ x: this.cx + this.wcx * this.scale, y: this.cy + this.wcy * this.scale, r: this.wr * this.scale })
+
+    // Pathways: a constellation map. The section nodes zigzag across the screen like stars on a chart, joined by one
+    // route (with a waypoint before the last stop); positions are fractions of the screen, as in the design.
+    const count = this.opts.sections
+    const WIDE: [number, number][] = [[0.13, 0.61], [0.24, 0.43], [0.4, 0.68], [0.57, 0.35], [0.8, 0.54], [0.87, 0.8]]
+    const TALL: [number, number][] = [[0.2, 0.36], [0.7, 0.45], [0.24, 0.57], [0.72, 0.66], [0.52, 0.75], [0.26, 0.84]]
+    const frac = (wide ? WIDE : TALL).slice(0, Math.max(2, count + 1))
+    const toShape = ([fx, fy]: [number, number]) => ({ x: (fx - 0.5) * (this.w / this.scale), y: (fy - 0.5) * (this.h / this.scale) })
+    this.route = frac.map(toShape)
+    // Every point but the waypoint (second to last) is a section node.
+    this.nodes = this.route.filter((_, k) => k !== this.route.length - 2)
+    this.routeLen = [0]
+    for (let k = 1; k < this.route.length; k++) {
+      const A = this.route[k - 1], B = this.route[k]
+      this.routeLen.push(this.routeLen[k - 1] + Math.hypot(B.x - A.x, B.y - A.y))
+    }
+    this.onPath?.(this.route.map((p) => ({ x: this.cx + p.x * this.scale, y: this.cy + p.y * this.scale })))
     this.onLayout?.(this.nodes.map((nd) => ({ x: this.cx + nd.x * this.scale, y: this.cy + nd.y * this.scale })))
   }
 
@@ -454,36 +589,25 @@ export class Cosmos {
     const r = this.rnd
     const r0 = r[i * 6], r1 = r[i * 6 + 1], r2 = r[i * 6 + 2], r3 = r[i * 6 + 3]
     if (shape === 0) {
-      // Genesis: the bang bursts open into the name, with a young galaxy turning behind it.
-      if (i < this.genN) {
-        const x = this.name[i * 2] * this.genesisScale
-        o.x = x
-        o.y = this.name[i * 2 + 1] * this.genesisScale + GENESIS_Y + Math.sin(t * 0.9 + x * 2.4) * 0.005
-        // A slow glint travels across the letters.
-        const sweep = ((t * 0.18) % 1.6) * 2.6 - 1.5
-        o.b = 0.72 + 0.28 * Math.exp(-((x - sweep) ** 2) / 0.03)
+      // Genesis: the bang settles into the name as a star chart. Every particle lands on one of the chart's
+      // stars; only the first particle of each star stays lit, so a star is one crisp point, not a pile-up.
+      const j = i % this.chartN
+      const x = this.chart[j * 2] * this.genesisScale
+      o.x = x
+      o.y = this.chart[j * 2 + 1] * this.genesisScale + GENESIS_Y
+      if (i >= this.chartN) {
+        o.b = 0
         return
       }
-      if (r3 < 0.86) {
-        const rad = 0.32 + Math.pow(r0, 0.75) * 1.25
-        const a = (i & 1 ? Math.PI : 0) + rad * 2.3 + (r1 - 0.5) * 0.7 + t * 0.09
-        const spread = (r2 - 0.5) * 0.1 * (1.4 - rad * 0.5)
-        o.x = (Math.cos(a) * rad + spread) * 1.15
-        o.y = (Math.sin(a) * rad + spread) * 0.26 + GENESIS_Y + 0.02
-        // Arms dim behind the letters and brighten in front of them.
-        o.b = 0.18 + 0.5 * (1 - rad / 1.6) * (Math.sin(a) > 0 ? 1 : 0.55)
-      } else {
-        // Loose dust, far out.
-        const a = r0 * TAU + t * 0.02
-        const rad = 0.9 + r1 * 0.9
-        o.x = Math.cos(a) * rad * 1.3
-        o.y = Math.sin(a) * rad * 0.62 + GENESIS_Y
-        o.b = 0.1 + r2 * 0.25
-      }
+      // A slow, faint glint travels across the letters.
+      const sweep = ((t * 0.12) % 1.6) * 2.6 - 1.5
+      o.b = this.chartMag[j] + 0.1 * Math.exp(-((x - sweep) ** 2) / 0.04)
       return
     }
     if (shape === CORE_INDEX) {
       this.core(i, t, o)
+      o.x += this.ccx
+      o.y += this.ccy
       return
     }
     if (isWorld(shape)) {
@@ -678,42 +802,48 @@ export class Cosmos {
         return
       }
       default: {
-        // Pathways: part of the name stays (smaller, higher); the rest flows down axons to the section nodes.
-        if (i < this.subN) {
-          o.x = this.name[i * 2] * this.flowScale
-          o.y = this.name[i * 2 + 1] * this.flowScale + this.flowY
-          o.b = 0.9
-          return
-        }
-        const k = i % Math.max(1, this.nodes.length)
-        const S = this.starts[k], P = this.nodes[k]
-        if (!S || !P) {
+        // Pathways: light gathers along the route between the section nodes, and a slow pulse walks it from the
+        // first destination to the last. Most particles go dark here: the map is drawn with restraint.
+        const route = this.route
+        const total = this.routeLen[this.routeLen.length - 1] || 1
+        if (route.length < 2) {
           o.x = o.y = 0
           o.b = 0
           return
         }
-        if (r3 < 0.8) {
-          const u = (r1 + t * 0.2) % 1
-          const dy = P.y - S.y
-          const c1x = S.x, c1y = S.y + dy * 0.55
-          const c2x = P.x, c2y = S.y + dy * 0.45
-          const m = 1 - u
-          const x = m * m * m * S.x + 3 * m * m * u * c1x + 3 * m * u * u * c2x + u * u * u * P.x
-          const y = m * m * m * S.y + 3 * m * m * u * c1y + 3 * m * u * u * c2y + u * u * u * P.y
-          const jitter = (r2 - 0.5) * 0.02 * (1 - u * 0.6)
-          o.x = x + jitter
-          o.y = y + Math.sin(u * 10 + t * 2) * 0.004
-          const head = (t * 0.35 + k / Math.max(1, this.nodes.length)) % 1
-          const pulse = Math.exp(-((u - head) ** 2) / 0.0015)
-          o.b = 0.25 + 0.75 * pulse
-          if (this.highlight === k) o.b = Math.max(o.b, 0.8)
-          else if (this.highlight >= 0) o.b *= 0.45
-        } else {
-          const a = r1 * TAU + t * (0.4 + r2 * 0.6)
-          const rad = 0.016 + r2 * 0.03
+        const at = (d: number) => {
+          let k = 1
+          while (k < route.length - 1 && this.routeLen[k] < d) k++
+          const A = route[k - 1], B = route[k]
+          const f = (d - this.routeLen[k - 1]) / (this.routeLen[k] - this.routeLen[k - 1] || 1)
+          return { x: A.x + (B.x - A.x) * f, y: A.y + (B.y - A.y) * f, seg: k - 1 }
+        }
+        if (r3 < 0.42) {
+          const d = r1 * total
+          const p = at(d)
+          o.x = p.x + (r2 - 0.5) * 0.004
+          o.y = p.y + (r0 - 0.5) * 0.004
+          const head = ((t * 0.06) % 1.25) * total
+          const pulse = Math.exp(-(((d - head) / (total * 0.035)) ** 2))
+          // The segments touching a hovered destination light up.
+          const nodeK = this.highlight < 0 ? -9 : this.highlight >= route.length - 2 ? route.length - 1 : this.highlight
+          const near = p.seg === nodeK || p.seg === nodeK - 1
+          o.b = Math.max(0.2 + 0.7 * pulse, near ? 0.75 : 0)
+        } else if (r3 < 0.5) {
+          // A faint halo of dust at each destination.
+          const P = this.nodes[Math.floor(r0 * this.nodes.length)]
+          const a = r1 * TAU + t * 0.15
+          const rad = 0.035 + r2 * 0.05
           o.x = P.x + Math.cos(a) * rad
-          o.y = P.y + Math.sin(a) * rad
-          o.b = this.highlight === k ? 1 : 0.85
+          o.y = P.y + Math.sin(a) * rad * 0.9
+          o.b = 0.18 + r2 * 0.15
+        } else {
+          // The rest settle where they are and go dark.
+          const d = r1 * total
+          const p = at(d)
+          o.x = p.x + (r2 - 0.5) * 0.6
+          o.y = p.y + (r0 - 0.5) * 0.4
+          o.b = 0
         }
       }
     }
@@ -774,38 +904,122 @@ export class Cosmos {
       y = (r2 - 0.5) * 0.04
       b = 0.1 + r2 * 0.2
     } else if (k === 0) {
-      // CartVerse: stacked data blocks (rows of a table), circled by a checkout ring with orders in flight.
-      if (r3 < 0.64) {
-        const tier = Math.floor(r0 * 4)
-        const half = 0.74 - tier * 0.16
-        const top = 0.5 - tier * 0.28
-        if (r2 < 0.55) {
-          const u = r1 * 4, e = Math.floor(u), f = u - e
-          const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-          const [ax, az] = c[e], [bx, bz] = c[(e + 1) % 4]
-          x = (ax + (bx - ax) * f) * half
-          z = (az + (bz - az) * f) * half
-          y = r2 < 0.2 ? top + 0.16 : top
-          b = 1
+      // CartVerse: a wire shopping cart on turning wheels. Orders drop in one by one, the rim flashes as each
+      // lands, and once the basket is full it checks out (empties) and starts again.
+      const cycle = t * 0.16
+      const fill = cycle % 1
+      let landed = 0
+      for (let j = 0; j < CART_BOXES.length; j++) {
+        const d = fill - (0.08 + j * 0.17)
+        if (d > 0 && d < 0.04) landed = Math.max(landed, 1 - d / 0.04)
+      }
+      if (r3 < 0.46) {
+        // Wire mesh on the four sides and the floor; every particle snaps to a wire.
+        const face = Math.floor(r0 * 5)
+        let u = r1, v = r2
+        if (r4 < 0.5) u = Math.round(u * 9) / 9
+        else v = Math.round(v * 4) / 4
+        const lerp = (p: number, q: number, m: number) => p + (q - p) * m
+        if (face === 4) {
+          x = lerp(CART_BOT.x0, CART_BOT.x1, u)
+          z = lerp(-CART_BOT.z, CART_BOT.z, v)
+          y = CART_BOT.y
         } else {
-          const row = Math.floor(r1 * 5)
-          x = (-1 + (r2 - 0.55) * 4.44) * half
-          z = (-1 + (row * 2) / 4) * half
-          y = top
-          b = 0.38
+          // v runs from the rim (0) down to the floor (1).
+          const side = face < 2 ? (face === 0 ? -1 : 1) : 0
+          const end = face >= 2 ? (face === 2 ? -1 : 1) : 0
+          y = lerp(CART_TOP.y, CART_BOT.y, v)
+          const hx0 = lerp(CART_TOP.x0, CART_BOT.x0, v), hx1 = lerp(CART_TOP.x1, CART_BOT.x1, v)
+          const hz = lerp(CART_TOP.z, CART_BOT.z, v)
+          if (side) {
+            x = lerp(hx0, hx1, u)
+            z = side * hz
+          } else {
+            x = end < 0 ? hx0 : hx1
+            z = lerp(-hz, hz, u)
+          }
         }
+        b = 0.42
+      } else if (r3 < 0.56) {
+        // The rim: bright, and it flashes as an order lands.
+        const u = r1 * 4, e = Math.floor(u), f = u - e
+        const c = [[CART_TOP.x0, -1], [CART_TOP.x1, -1], [CART_TOP.x1, 1], [CART_TOP.x0, 1]]
+        const [ax, az] = c[e], [bx, bz] = c[(e + 1) % 4]
+        x = ax + (bx - ax) * f
+        z = (az + (bz - az) * f) * CART_TOP.z
+        y = CART_TOP.y
+        b = landed > 0.05 ? 1.6 : 1
+      } else if (r3 < 0.64) {
+        // Handle: two struts back from the rear of the rim, and the bar across.
+        if (r0 < 0.6) {
+          x = -1.06
+          y = -0.46
+          z = (r1 * 2 - 1) * 0.52
+        } else {
+          const sz = r0 < 0.8 ? -1 : 1
+          x = CART_TOP.x0 + (-1.06 - CART_TOP.x0) * r1
+          y = CART_TOP.y + (-0.46 - CART_TOP.y) * r1
+          z = sz * (CART_TOP.z + (0.52 - CART_TOP.z) * r1)
+        }
+        b = 0.9
+      } else if (r3 < 0.71) {
+        // Chassis: legs from the floor's corners, and two rails between the wheels.
+        if (r0 < 0.5) {
+          const [wx, wz] = CART_WHEELS[Math.floor(r1 * 4)]
+          x = wx
+          z = wz
+          y = CART_BOT.y + r2 * 0.26
+        } else {
+          x = -0.5 + r1 * 1.02
+          z = r2 < 0.5 ? -0.34 : 0.34
+          y = 0.64
+        }
+        b = 0.55
+      } else if (r3 < 0.8) {
+        // Wheels, turning, with one bright spoke so the spin reads.
+        const [wx, wz] = CART_WHEELS[Math.floor(r0 * 4)]
+        const spoke = r1 < 0.3
+        const a = (spoke ? 0 : r2 * TAU) + t * 3.2
+        const rad = spoke ? r2 * 0.1 : 0.1
+        x = wx + Math.cos(a) * rad
+        y = 0.74 + Math.sin(a) * rad
+        z = wz
+        b = spoke ? 1.2 : 0.75
       } else {
-        const a = r1 * TAU + t * 0.5
-        x = Math.cos(a) * 1.12
-        z = Math.sin(a) * 1.12
-        y = 0.05 + Math.sin(a * 2) * 0.03
-        const pa = (((a / TAU) % 1) + 1) % 1
-        let near = 1
-        for (let j = 0; j < 3; j++) {
-          const d = Math.abs(pa - ((t * 0.09 + j / 3) % 1))
-          near = Math.min(near, d, 1 - d)
+        // Orders: wire boxes that wait as glints above the cart (the queue), fall in, bounce once, and sit
+        // until checkout lifts them all back out.
+        const j = Math.floor(r0 * CART_BOXES.length)
+        const [bx, bz, rest] = CART_BOXES[j]
+        const sx = bx * 0.4, sy = -0.98, sz = bz * 0.4
+        const d = fill - (0.08 + j * 0.17)
+        const out = smooth(0.84, 0.98, fill)
+        // 0 = waiting in the queue, 1 = in the basket.
+        let inCart: number, by: number
+        if (d < -0.12) {
+          inCart = 0
+          by = sy
+        } else if (d < 0) {
+          const g = (d + 0.12) / 0.12
+          inCart = g
+          by = sy + (rest - sy) * g * g
+        } else {
+          inCart = 1
+          by = rest - Math.sin(Math.min(1, d / 0.05) * Math.PI) * 0.06
         }
-        b = near < 0.022 ? 2 : 0.3
+        inCart *= 1 - out
+        by += (sy - by) * out
+        const s3 = 0.025 + 0.105 * inCart
+        const edge = Math.floor(r1 * 12), f = r2 * 2 - 1
+        const sgn = (m: number) => (m & 1 ? 1 : -1)
+        const e3 = edge % 4
+        const ex = sgn(e3), ey = sgn(e3 >> 1)
+        if (edge < 4) [x, y, z] = [f, ex, ey]
+        else if (edge < 8) [x, y, z] = [ex, f, ey]
+        else [x, y, z] = [ex, ey, f]
+        x = sx + (bx - sx) * inCart + x * s3
+        y = by + y * s3
+        z = sz + (bz - sz) * inCart + z * s3
+        b = inCart > 0.02 ? 1.7 : 1.1
       }
     } else if (k === 1) {
       // Inkwell: an ink drop bleeding into lines of type.
@@ -855,33 +1069,88 @@ export class Cosmos {
       z = pz * 0.86
       b = heat > 0.4 ? 1.5 + heat * 0.5 : 0.45
     } else if (k === 3) {
-      // HSN Matcher: clusters in embedding space; a query drifts between them, linked to its three nearest.
-      const phase = t * 0.18
-      const from = Math.floor(phase) % HSN_CENTERS.length
-      const to = (from + 2) % HSN_CENTERS.length
-      const u = smooth(0.55, 1, phase % 1)
-      const A = HSN_CENTERS[from], B = HSN_CENTERS[to]
-      const q: [number, number, number] = [A[0] + (B[0] - A[0]) * u + 0.12, A[1] + (B[1] - A[1]) * u - 0.1, A[2] + (B[2] - A[2]) * u]
-      const order = this.hsnOrder(q)
-      if (r3 < 0.72) {
-        const j = Math.floor(r0 * HSN_CENTERS.length)
-        const c = HSN_CENTERS[j]
-        x = c[0] + (r1 - 0.5 + r4 - 0.5) * 0.24
-        y = c[1] + (r2 - 0.5 + r5 - 0.5) * 0.24
-        z = c[2] + (r1 - r2 + r4 - r5) * 0.12
-        b = j === order[0] ? 1 : 0.42
-      } else if (r3 < 0.92) {
-        const c = HSN_CENTERS[order[Math.floor(r0 * 3)]]
+      // HSN Matcher: a radar over the code catalogue. The sweep lights codes as it passes; a query pings out
+      // ripples, and its three nearest clusters rise in gold with beams back to it.
+      const phase = t * 0.14
+      const qi = Math.floor(phase) % HSN_QUERIES.length
+      const qn = (qi + 1) % HSN_QUERIES.length
+      const u = smooth(0.7, 1, phase % 1)
+      const qx = HSN_QUERIES[qi][0] + (HSN_QUERIES[qn][0] - HSN_QUERIES[qi][0]) * u
+      const qz = HSN_QUERIES[qi][1] + (HSN_QUERIES[qn][1] - HSN_QUERIES[qi][1]) * u
+      const order = this.hsnOrder(qx, qz)
+      const sweep = t * 1.1
+      /** How recently the sweep passed angle `a`: 1 right behind it, fading over about a radian. */
+      const lit = (a: number) => {
+        const behind = ((((sweep - a) % TAU) + TAU) % TAU)
+        return Math.max(0, 1 - behind / 1.1)
+      }
+      if (r3 < 0.16) {
+        // Range rings and a crosshair.
+        if (r0 < 0.78) {
+          const ring = 1 + Math.floor(r1 * 3)
+          const a = r2 * TAU
+          x = Math.cos(a) * ring * 0.36
+          z = Math.sin(a) * ring * 0.36
+        } else {
+          const l = (r1 * 2 - 1) * 1.08
+          if (r2 < 0.5) x = l
+          else z = l
+        }
+        b = 0.22
+      } else if (r3 < 0.62) {
+        // The catalogue: codes gathered in clusters, plus a few strays.
+        let px: number, pz: number, j = -1
+        if (r0 < 0.86) {
+          j = Math.floor(r1 * HSN_CENTERS.length)
+          const c = HSN_CENTERS[j]
+          const a = r2 * TAU, rad = 0.18 * Math.sqrt(r4)
+          px = c[0] + Math.cos(a) * rad
+          pz = c[1] + Math.sin(a) * rad
+        } else {
+          const a = r2 * TAU, rad = Math.sqrt(r4) * 1.05
+          px = Math.cos(a) * rad
+          pz = Math.sin(a) * rad
+        }
+        const rank = j < 0 ? -1 : order.indexOf(j)
+        const match = rank >= 0 && rank < 3
+        x = px
+        z = pz
+        // Matches rise off the disc, the nearest highest.
+        y = match ? -(0.22 - rank * 0.06) * (0.5 + r5 * 0.5) : 0
+        const glow = lit(Math.atan2(pz, px))
+        b = match ? 1.6 : 0.25 + glow * 0.85
+      } else if (r3 < 0.76) {
+        // The sweep: a bright arm with a fading wedge behind it.
+        const lag = r0 * r0 * 1.0
+        const a = sweep - lag
+        const rad = Math.sqrt(r1) * 1.08
+        x = Math.cos(a) * rad
+        z = Math.sin(a) * rad
+        b = lag < 0.03 ? 1.15 : 0.9 * (1 - lag)
+      } else if (r3 < 0.85) {
+        // Ripples out of the query.
+        const ring = ((t * 0.55 + Math.floor(r0 * 3) / 3) % 1)
+        const a = r1 * TAU
+        x = qx + Math.cos(a) * ring * 0.5
+        z = qz + Math.sin(a) * ring * 0.5
+        b = 0.9 * (1 - ring)
+      } else if (r3 < 0.96) {
+        // Beams from the query to its three nearest clusters.
+        const rank = Math.floor(r0 * 3)
+        const c = HSN_CENTERS[order[rank]]
+        const ty = -(0.22 - rank * 0.06) * 0.75
         const v = r1
-        x = q[0] + (c[0] - q[0]) * v
-        y = q[1] + (c[1] - q[1]) * v
-        z = q[2] + (c[2] - q[2]) * v
-        b = 1.55
+        x = qx + (c[0] - qx) * v
+        z = qz + (c[1] - qz) * v
+        y = ty * v
+        const head = (t * 0.9 + rank * 0.33) % 1
+        b = Math.abs(v - head) < 0.06 ? 2 : 1.55
       } else {
+        // The query itself.
         const a = r1 * TAU, ph = Math.acos(2 * r2 - 1), rad = 0.05 * Math.sqrt(r0)
-        x = q[0] + rad * Math.sin(ph) * Math.cos(a)
-        y = q[1] + rad * Math.cos(ph)
-        z = q[2] + rad * Math.sin(ph) * Math.sin(a)
+        x = qx + rad * Math.sin(ph) * Math.cos(a)
+        y = rad * Math.cos(ph)
+        z = qz + rad * Math.sin(ph) * Math.sin(a)
         b = 2
       }
     } else {
@@ -906,11 +1175,15 @@ export class Cosmos {
       }
     }
 
-    // Turn: idle spin plus the visitor's drag; then perspective.
-    const cyw = Math.cos(this.yaw + t * 0.22), syw = Math.sin(this.yaw + t * 0.22)
+    // Turn: idle spin plus the visitor's drag; then perspective. The cart only reads as a cart side-on, so
+    // instead of spinning it sways around a three-quarter view.
+    const spin = k === 0 && i < this.sigilN ? 0.62 + Math.sin(t * 0.32) * 0.42 : t * 0.22
+    const cyw = Math.cos(this.yaw + spin), syw = Math.sin(this.yaw + spin)
     const x1 = x * cyw - z * syw
     const z1 = x * syw + z * cyw
-    const cp = Math.cos(0.32 + this.pitch), sp = Math.sin(0.32 + this.pitch)
+    // The radar is a flat disc, so it tips further towards the viewer than the other worlds.
+    const tilt = k === 3 ? 0.9 : 0.32
+    const cp = Math.cos(tilt + this.pitch), sp = Math.sin(tilt + this.pitch)
     const y2 = y * cp - z1 * sp
     const z2 = y * sp + z1 * cp
     const f = 3.2 / (3.2 + z2)
@@ -921,13 +1194,13 @@ export class Cosmos {
   }
 
   /** HSN clusters sorted by distance to the query, cached per frame (every particle asks). */
-  private hsnKey = -1
+  private hsnKey = NaN
   private hsnCache: number[] = []
-  private hsnOrder(q: [number, number, number]) {
-    const key = q[0] * 1e6 + q[1] * 1e3 + q[2]
+  private hsnOrder(qx: number, qz: number) {
+    const key = qx * 1e4 + qz
     if (key !== this.hsnKey) {
       this.hsnKey = key
-      this.hsnCache = HSN_CENTERS.map((c, j) => ({ j, d: (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2 }))
+      this.hsnCache = HSN_CENTERS.map((c, j) => ({ j, d: (c[0] - qx) ** 2 + (c[1] - qz) ** 2 }))
         .sort((m, n2) => m.d - n2.d)
         .map((e) => e.j)
     }
@@ -942,52 +1215,30 @@ export class Cosmos {
   }
 
   /** Parallax starfield and the odd shooting star, behind the particles. */
-  private drawSky(t: number, now: number, settle: number, reduced: boolean) {
+  private drawSky(t: number, _now: number, settle: number, reduced: boolean) {
     const { ctx, w, h, stars } = this
     const drift = this.progress * h * 0.35
-    const px = this.pointer.x > -1e3 ? (this.pointer.x / w - 0.5) * 14 : 0
-    const py = this.pointer.y > -1e3 ? (this.pointer.y / h - 0.5) * 10 : 0
-    ctx.fillStyle = 'rgb(220, 226, 255)'
+    const px = this.pointer.x > -1e3 ? (this.pointer.x / w - 0.5) * 8 : 0
+    const py = this.pointer.y > -1e3 ? (this.pointer.y / h - 0.5) * 6 : 0
+    ctx.fillStyle = 'rgb(236, 229, 216)'
     for (let i = 0; i < stars.length; i += 4) {
       const d = stars[i + 2]
       const x = stars[i] * w - px * d
       const y = (((stars[i + 1] * h - drift * (0.2 + d)) % h) + h) % h - py * d
-      const tw = reduced ? 0.6 : 0.45 + 0.55 * Math.sin(t * (0.6 + d * 1.8) + stars[i + 3])
-      ctx.globalAlpha = settle * (0.15 + d * 0.55) * tw
-      const s = 0.6 + d * 1.3
-      ctx.fillRect(x, y, s, s)
+      const m = this.moon
+      if (m && (x - m.x) ** 2 + (y - m.y) ** 2 < m.r * m.r) continue
+      // Depth from size and opacity; a slow, shallow twinkle rather than a flicker.
+      const tw = reduced ? 0.9 : 0.85 + 0.15 * Math.sin(t * (0.25 + d * 0.6) + stars[i + 3])
+      ctx.globalAlpha = settle * (0.32 + d * 0.6) * tw
+      // Round points, like printed stars: most small, the nearest ones a little larger.
+      const s = 0.55 + d * 1.05
+      ctx.beginPath()
+      ctx.arc(x, y, s, 0, TAU)
+      ctx.fill()
     }
     ctx.globalAlpha = 1
-    if (reduced) return
-
-    // Shooting stars: a bright head; the trail fade draws the tail.
-    if (now > this.nextMeteor && this.meteors.length < 2) {
-      const fromLeft = Math.random() < 0.5
-      const speed = 9 + Math.random() * 7
-      const ang = (fromLeft ? 0.42 : Math.PI - 0.42) + (Math.random() - 0.5) * 0.25
-      this.meteors.push({
-        x: fromLeft ? Math.random() * w * 0.6 : w * 0.4 + Math.random() * w * 0.6,
-        y: Math.random() * h * 0.35,
-        vx: Math.cos(ang) * speed,
-        vy: Math.sin(ang) * speed,
-        life: 1,
-      })
-      this.nextMeteor = now + 2200 + Math.random() * 3800
-    }
-    ctx.lineCap = 'round'
-    for (const m of this.meteors) {
-      ctx.strokeStyle = `rgba(235, 240, 255, ${0.9 * m.life * settle})`
-      ctx.lineWidth = 1.6
-      ctx.beginPath()
-      ctx.moveTo(m.x - m.vx * 2.2, m.y - m.vy * 2.2)
-      ctx.lineTo(m.x, m.y)
-      ctx.stroke()
-      m.x += m.vx
-      m.y += m.vy
-      m.life -= 0.012
-    }
-    this.meteors = this.meteors.filter((m) => m.life > 0 && m.x > -50 && m.x < w + 50 && m.y < h + 50)
   }
+
 
   private frame = (now: number) => {
     this.raf = 0
@@ -1000,14 +1251,16 @@ export class Cosmos {
     const { ctx, n, w, h, cx, cy, scale } = this
     const t = now / 1000
     const reduced = this.opts.reduced
-    const stage = timeline(this.progress)
+    const solo = this.opts.solo
+    const stage = solo !== undefined ? { a: solo, b: solo, t: 0 } : timeline(this.progress, this.opts.seq ?? HOME)
     const { a, b, t: mt } = stage
 
     // Intro: waiting singularity → explosion → settling into the first shape.
     const waiting = this.ignitedAt === -1
     const k = waiting ? 0 : (now - this.ignitedAt) / 1000
-    const exploding = !waiting && k < 1.4
-    const settle = waiting ? 0 : smooth(1.4, 3.4, k)
+    const boom = this.opts.boom ?? 1.4
+    const exploding = !waiting && k < boom
+    const settle = waiting ? 0 : smooth(boom, this.opts.settled ?? 3.4, k)
 
     const ca = COLORS[a], cb = COLORS[b]
     let col: RGB = [ca[0] + (cb[0] - ca[0]) * mt, ca[1] + (cb[1] - ca[1]) * mt, ca[2] + (cb[2] - ca[2]) * mt]
@@ -1054,12 +1307,12 @@ export class Cosmos {
         ty = cy + Math.sin(ang) * rad
         br = 1
       } else if (exploding || settle < 1) {
-        const e = easeOutExpo(Math.min(k / 1.4, 1))
+        const e = easeOutExpo(Math.min(k / boom, 1))
         const bx = cx + this.burst[i * 2] * scale * e
         const by = cy + this.burst[i * 2 + 1] * scale * e
         tx = bx + (tx - bx) * settle
         ty = by + (ty - by) * settle
-        if (exploding) br = 1
+        br = exploding ? 1 : 1 + (br - 1) * settle
       }
 
       if (reduced || waiting || exploding) {
@@ -1070,9 +1323,9 @@ export class Cosmos {
         // The pointer pushes neurons aside like a hand through smoke.
         const dx = this.px[i] - this.pointer.x, dy = this.py[i] - this.pointer.y
         const d2 = dx * dx + dy * dy
-        if (d2 < 14400) {
+        if (d2 < 8100) {
           const d = Math.sqrt(d2) || 1
-          const push = ((120 - d) / 120) * 2.2
+          const push = ((90 - d) / 90) * 0.8
           this.vx[i] += (dx / d) * push
           this.vy[i] += (dy / d) * push
         }
@@ -1084,72 +1337,47 @@ export class Cosmos {
       bright[i] = br
     }
 
-    // Trails: fade the last frame towards transparent (the nebula lives behind the canvas, in CSS).
-    if (reduced) ctx.clearRect(0, 0, w, h)
-    else {
-      ctx.globalCompositeOperation = 'destination-out'
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
-      ctx.fillRect(0, 0, w, h)
-    }
-    ctx.globalCompositeOperation = 'lighter'
-    if (!waiting) this.drawSky(t, now, settle, reduced)
+    // A clean frame each time: no motion trails, and normal blending so overlaps don't bloom into glare.
+    ctx.clearRect(0, 0, w, h)
+    ctx.globalCompositeOperation = 'source-over'
+    if (!waiting && solo === undefined) this.drawSky(t, now, settle, reduced)
 
     // Synapses for the name and the pathways.
     const wName = a === NAME_INDEX ? 1 - mt : b === NAME_INDEX ? mt : 0
-    const wFlow = a === FLOW_INDEX ? 1 : b === FLOW_INDEX ? mt : 0
-    const drawEdges = (edges: Uint16Array, alpha: number) => {
+    const drawEdges = (edges: Uint16Array, alpha: number, src?: Float32Array) => {
       if (alpha < 0.01) return
-      ctx.lineWidth = 0.6
+      ctx.lineWidth = 0.5
       ctx.strokeStyle = `rgba(${SYNAPSE[0]}, ${SYNAPSE[1]}, ${SYNAPSE[2]}, ${alpha})`
       ctx.beginPath()
       for (let e = 0; e < edges.length; e += 2) {
-        ctx.moveTo(this.px[edges[e]], this.py[edges[e]])
-        ctx.lineTo(this.px[edges[e + 1]], this.py[edges[e + 1]])
-      }
-      ctx.stroke()
-      // A few synapses fire each frame.
-      ctx.lineWidth = 1.2
-      ctx.strokeStyle = `rgba(200, 245, 255, ${Math.min(1, alpha * 6)})`
-      ctx.beginPath()
-      for (let f = 0; f < 10; f++) {
-        const e = Math.floor(Math.random() * (edges.length / 2)) * 2
-        ctx.moveTo(this.px[edges[e]], this.py[edges[e]])
-        ctx.lineTo(this.px[edges[e + 1]], this.py[edges[e + 1]])
+        const p = edges[e], q = edges[e + 1]
+        ctx.moveTo(src ? src[p * 2] : this.px[p], src ? src[p * 2 + 1] : this.py[p])
+        ctx.lineTo(src ? src[q * 2] : this.px[q], src ? src[q * 2 + 1] : this.py[q])
       }
       ctx.stroke()
     }
+    // Genesis: chart lines draw in once the stars have settled.
+    const wGen = (a === 0 ? 1 - mt : 0) * settle
     if (!waiting) {
-      drawEdges(this.edgesGen, 0.1 * (a === 0 ? 1 - mt : 0) * settle)
-      drawEdges(this.edgesAll, 0.11 * wName * settle)
-      drawEdges(this.edgesSub, 0.14 * wFlow)
+      drawEdges(this.edgesChart, 0.62 * wGen * smooth(0.6, 1, settle))
+      drawEdges(this.edgesAll, 0.06 * wName * settle)
     }
 
     // Particles in three brightness buckets (one fill per bucket keeps this fast).
-    // At genesis the fill is a holographic gradient sweeping across the name, blended in as it settles.
-    const wGen = (a === 0 ? 1 - mt : 0) * settle
-    let fill: string | CanvasGradient = `rgb(${col[0] | 0}, ${col[1] | 0}, ${col[2] | 0})`
-    if (wGen > 0.01) {
-      const span = scale * this.genesisScale
-      const g = ctx.createLinearGradient(cx - span, cy - span * 0.3, cx + span, cy + span * 0.3)
-      const shift = Math.sin(t * 0.35) * 0.12
-      HOLO.forEach((hc, j) => {
-        const m = hc.map((c, q) => (col[q] + (c - col[q]) * wGen) | 0)
-        g.addColorStop(Math.min(1, Math.max(0, j / 2 + (j === 1 ? shift : 0))), `rgb(${m[0]}, ${m[1]}, ${m[2]})`)
-      })
-      fill = g
-    }
+    const fill = `rgb(${col[0] | 0}, ${col[1] | 0}, ${col[2] | 0})`
     ctx.fillStyle = fill
     for (const [lo, hi, alpha] of [
-      [0, 0.4, 0.35],
-      [0.4, 0.75, 0.7],
+      [0, 0.4, 0.4],
+      [0.4, 0.75, 0.72],
       [0.75, ACCENT_MIN, 1],
     ] as const) {
       ctx.globalAlpha = alpha
       ctx.beginPath()
       for (let i = 0; i < n; i++) {
         const br = bright[i]
-        if (br < lo || br >= hi) continue
-        const size = 1 + this.rnd[i * 6 + 5] * 1.4 + (br > 0.9 ? 0.4 : 0)
+        if (br < 0.03 || br < lo || br >= hi) continue
+        let size = 0.9 + this.rnd[i * 6 + 5] * 1.2 + (br > 0.9 ? 0.3 : 0)
+        if (wGen > 0 && i < this.chartN) size += (this.chartSize[i] - size) * wGen
         ctx.rect(this.px[i] - size / 2, this.py[i] - size / 2, size, size)
       }
       ctx.fill()
@@ -1161,29 +1389,40 @@ export class Cosmos {
     ctx.beginPath()
     for (let i = 0; i < n; i++) {
       if (bright[i] < ACCENT_MIN) continue
-      const size = 1.6 + this.rnd[i * 6 + 5] * 1.4
+      const size = 1.5 + this.rnd[i * 6 + 5] * 1.1
       ctx.rect(this.px[i] - size / 2, this.py[i] - size / 2, size, size)
     }
     ctx.fill()
-    // Bloom on the brightest neurons.
-    ctx.globalAlpha = 0.09
-    for (let i = 0; i < n; i += 5) {
-      if (bright[i] < 0.8) continue
-      ctx.drawImage(this.glow, this.px[i] - 9, this.py[i] - 9, 18, 18)
+    // A whisper of bloom on the brightest points (about a fifth of what it was).
+    if (!exploding) {
+      ctx.globalAlpha = 0.018
+      for (let i = 0; i < n; i += 5) {
+        if (bright[i] < 0.8) continue
+        ctx.drawImage(this.glow, this.px[i] - 8, this.py[i] - 8, 16, 16)
+      }
+      ctx.globalAlpha = 1
     }
-    ctx.globalAlpha = 1
-    // At genesis the letters themselves glow, so the name reads as light rather than dots.
-    if (wGen > 0.05) {
-      const gs = Math.max(10, Math.min(26, scale * 0.055))
-      ctx.globalAlpha = (gs < 18 ? 0.045 : 0.07) * wGen
-      for (let i = 0; i < this.genN; i += 3) ctx.drawImage(this.glow, this.px[i] - gs / 2, this.py[i] - gs / 2, gs, gs)
+    // The chart's named stars: a round core and a faint halo, like a plate in an atlas.
+    if (wGen > 0.05 && settle > 0.5) {
+      const k2 = wGen * smooth(0.5, 1, settle)
+      ctx.fillStyle = `rgb(${IVORY[0]}, ${IVORY[1]}, ${IVORY[2]})`
+      for (let i = 0; i < this.chartN; i++) {
+        if (this.chartMag[i] < 1) continue
+        ctx.globalAlpha = 0.09 * k2
+        ctx.drawImage(this.glow, this.px[i] - 9, this.py[i] - 9, 18, 18)
+        ctx.globalAlpha = k2
+        ctx.beginPath()
+        ctx.arc(this.px[i], this.py[i], 1.9, 0, TAU)
+        ctx.fill()
+      }
       ctx.globalAlpha = 1
     }
 
-    // The singularity, and the flash of the bang.
-    if (waiting || k < 1.2) {
-      const pulse = waiting ? 0.75 + Math.sin(t * 3) * 0.25 : Math.max(0, 1 - k / 1.2)
-      const r = waiting ? 70 + Math.sin(t * 3) * 10 : 70 + k * 900
+    // The singularity, and the flash of the bang (capped near the screen size: past that it only costs fill).
+    const flash = boom * 0.86
+    if (waiting || k < flash) {
+      const pulse = (waiting ? 0.55 + Math.sin(t * 2) * 0.15 : Math.pow(Math.max(0, 1 - k / flash), 1.6)) * 0.45
+      const r = waiting ? 70 + Math.sin(t * 3) * 10 : Math.min(70 + (k / flash) * 1080, Math.max(w, h) * 0.75)
       ctx.globalAlpha = pulse
       ctx.drawImage(this.glow, cx - r, cy - r, r * 2, r * 2)
       ctx.globalAlpha = 1

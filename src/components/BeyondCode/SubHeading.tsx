@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react'
 
-export function SubHeading({ letter, kicker, title }: { letter: string; kicker: string; title: ReactNode }) {
+/** A chapter opener inside a section: hairline, a narrow column naming the chapter and a wide heading. */
+export function SubHeading({ kicker, title }: { kicker: string; title: ReactNode }) {
   return (
-    <div className="mb-10 flex items-end gap-5 border-b border-ink pb-5">
-      <span className="font-display text-[4.5rem] leading-[0.8] font-bold text-ink/10 md:text-[6rem]" aria-hidden>
-        {letter}
-      </span>
-      <div>
-        <p className="label">{kicker}</p>
-        <h3 className="mt-1 text-3xl font-semibold md:text-5xl">{title}</h3>
-      </div>
+    <div className="mb-12 grid gap-4 border-t border-line pt-6 md:grid-cols-12 md:gap-8">
+      <p className="label pt-1 text-accent md:col-span-3">{kicker}</p>
+      <h3 className="max-w-[24ch] text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.1] font-medium tracking-[-0.03em] md:col-span-9">{title}</h3>
     </div>
   )
 }

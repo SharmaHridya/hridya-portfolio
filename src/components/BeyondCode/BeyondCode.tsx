@@ -5,18 +5,23 @@ import { Speaker } from './Speaker'
 
 export function BeyondCode() {
   return (
-    <section id="beyond" aria-labelledby="beyond-title" className="relative overflow-hidden border-t border-line bg-[#151036]/55 py-24 md:py-32">
+    <section id="beyond" aria-labelledby="beyond-title" className="relative overflow-hidden py-24 md:py-36">
       <div className="container-x">
         <SectionHeader
           id="beyond-title"
-          number="06"
+          number="04"
           label="Beyond code"
           title={
             <>
-              There’s more to me than <span className="serif-italic text-cobalt">just code.</span>
+              Debates, Model UN and <span className="serif-italic text-accent">rabbit holes.</span>
             </>
           }
-          intro={<p>The speaker and the debater: different dimensions of the same person who builds the software.</p>}
+          intro={
+            <p>
+              Model United Nations with NIT Jalandhar’s Literary and Debating Club, student consulting at 180 Degrees Consulting, a pitch for a
+              peer-to-peer storage system, and the reading in between.
+            </p>
+          }
         />
         <Speaker />
         <Debater />

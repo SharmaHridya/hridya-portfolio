@@ -49,11 +49,11 @@ function Palette({ onClose }: { onClose: () => void }) {
   const commands: Command[] = useMemo(
     () => [
       { id: 'home', group: 'Navigate', label: 'Go to Home', icon: <Home />, run: section('home') },
-      { id: 'about', group: 'Navigate', label: 'Read About Me', keywords: 'bio person', icon: <User />, run: section('about') },
-      { id: 'projects', group: 'Navigate', label: 'Explore Projects', keywords: 'work portfolio', icon: <Briefcase />, run: section('projects') },
-      { id: 'workspace', group: 'Navigate', label: 'Live GitHub & LeetCode', keywords: 'commits repos stats', icon: <Layers />, run: section('workspace') },
-      { id: 'beyond', group: 'Navigate', label: 'Beyond Code', keywords: 'debate speaking mun rabbit holes books quotes words that stayed', icon: <MessageCircle />, run: section('beyond') },
-      { id: 'journey', group: 'Navigate', label: 'My Journey', keywords: 'timeline milestones', icon: <BookOpen />, run: section('journey') },
+      { id: 'work', group: 'Navigate', label: 'Selected work', keywords: 'projects portfolio case studies', icon: <Briefcase />, run: section('work') },
+      { id: 'lab', group: 'Navigate', label: 'The Lab', keywords: 'experiments neural network pathfinding gradient descent playground', icon: <Layers />, run: section('lab') },
+      { id: 'journal', group: 'Navigate', label: 'Journal', keywords: 'research learning notes timeline milestones', icon: <BookOpen />, run: section('journal') },
+      { id: 'personal', group: 'Navigate', label: 'Personal', keywords: 'about chess debate speaking mun books', icon: <User />, run: section('personal') },
+      { id: 'workspace', group: 'Navigate', label: 'Live GitHub & LeetCode', keywords: 'commits repos stats', icon: <MessageCircle />, run: section('workspace') },
       ...projects.map((p) => ({
         id: `p-${p.slug}`,
         group: 'Case studies',
@@ -139,26 +139,26 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   return (
     <motion.div className="fixed inset-0 z-[80] flex items-start justify-center px-4 pt-[12vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-      <div className="absolute inset-0 bg-ink/35 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-paper/80" onClick={onClose} aria-hidden />
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_40px_80px_-20px_rgba(32,33,36,0.45)]"
-        initial={{ y: -12, scale: 0.97, opacity: 0 }}
-        animate={{ y: 0, scale: 1, opacity: 1 }}
-        exit={{ y: -8, scale: 0.98, opacity: 0 }}
-        transition={{ duration: 0.25, ease: easeOutExpo }}
+        className="relative w-full max-w-xl overflow-hidden rounded-md border border-line bg-paper-deep"
+        initial={{ y: -8, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={{ y: -4, opacity: 0 }}
+        transition={{ duration: 0.3, ease: easeOutExpo }}
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-3 border-b border-line px-4">
-          <Search className="size-4 text-muted" aria-hidden />
+          <Search className="size-4 text-muted" strokeWidth={1.5} aria-hidden />
           <input
             ref={input}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command or search…"
-            className="h-14 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
+            className="h-14 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-list"
@@ -166,11 +166,11 @@ function Palette({ onClose }: { onClose: () => void }) {
             aria-autocomplete="list"
             aria-label="Search commands"
           />
-          <kbd className="rounded border border-line px-1.5 py-0.5 font-mono text-[0.65rem] text-muted">ESC</kbd>
+          <kbd className="rounded-sm border border-line px-1.5 py-0.5 font-mono text-[0.8rem] text-muted">esc</kbd>
         </div>
 
         <ul ref={listRef} id="palette-list" role="listbox" aria-label="Commands" className="max-h-[50vh] overflow-y-auto p-2">
-          {results.length === 0 && <li className="px-3 py-10 text-center text-sm text-muted">No matches for “{query}”.</li>}
+          {results.length === 0 && <li className="px-3 py-10 text-center text-[0.95rem] text-muted">No matches for “{query}”.</li>}
           {results.map((c, i) => {
             const header = c.group !== lastGroup ? c.group : null
             lastGroup = c.group
@@ -185,23 +185,23 @@ function Palette({ onClose }: { onClose: () => void }) {
                   onPointerMove={() => setIndex(i)}
                   onClick={() => select(c)}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-[0.95rem] transition-colors [&_svg]:size-4',
-                    i === index ? 'bg-ink text-paper' : 'text-ink',
+                    'flex cursor-pointer items-center gap-3 rounded-sm border-l px-3 py-2.5 text-[0.95rem] transition-colors [&_svg]:size-4',
+                    i === index ? 'border-accent bg-ink/[0.05] text-ink' : 'border-transparent text-ink/80',
                   )}
                 >
-                  <span className={i === index ? 'text-paper' : 'text-muted'} aria-hidden>
+                  <span className={i === index ? 'text-accent' : 'text-muted'} aria-hidden>
                     {c.icon}
                   </span>
                   <span className="flex-1 truncate">{c.label}</span>
-                  {c.hint && <span className={cn('truncate font-mono text-[0.68rem]', i === index ? 'text-paper/70' : 'text-muted')}>{c.hint}</span>}
-                  {i === index && <CornerDownLeft className="opacity-70" aria-hidden />}
+                  {c.hint && <span className={cn('truncate font-mono text-[0.8rem]', i === index ? 'text-ink/70' : 'text-muted')}>{c.hint}</span>}
+                  {i === index && <CornerDownLeft className="text-muted" aria-hidden />}
                 </div>
               </li>
             )
           })}
         </ul>
 
-        <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 font-mono text-[0.65rem] text-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 font-mono text-[0.8rem] text-muted">
           <span>↑↓ navigate</span>
           <span>↵ select</span>
           <span>esc close</span>

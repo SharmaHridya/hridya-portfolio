@@ -5,12 +5,12 @@ import { CommandPaletteProvider } from './components/CommandPalette/CommandPalet
 import { Footer } from './components/Footer/Footer'
 import { Navbar } from './components/Navbar/Navbar'
 import { BackToTop } from './components/ui/BackToTop'
-import { Cursor } from './components/ui/Cursor'
 import { startSmoothScroll } from './lib/smoothScroll'
 import Home from './pages/Home/Home'
 
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails/ProjectDetails'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const Origins = lazy(() => import('./pages/Origins'))
 
 export default function App() {
   useEffect(() => startSmoothScroll(), [])
@@ -25,13 +25,13 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/projects/:slug" element={<ProjectDetails />} />
+              <Route path="/origins" element={<Origins />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </main>
         <Footer />
         <BackToTop />
-        <Cursor />
       </CommandPaletteProvider>
     </MotionConfig>
   )

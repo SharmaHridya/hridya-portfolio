@@ -26,9 +26,10 @@ export type NavItem = { id: string; label: string }
 
 export const navItems: NavItem[] = [
   { id: 'home', label: 'Home' },
-  { id: 'about', label: 'About' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'beyond', label: 'Beyond Code' },
+  { id: 'work', label: 'Work' },
+  { id: 'lab', label: 'Lab' },
+  { id: 'journal', label: 'Journal' },
+  { id: 'personal', label: 'Personal' },
   { id: 'contact', label: 'Contact' },
 ]
 

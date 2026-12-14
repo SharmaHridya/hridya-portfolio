@@ -1,51 +1,60 @@
+@import '@fontsource-variable/geist';
 @import '@fontsource-variable/space-grotesk';
-@import '@fontsource-variable/dm-sans';
-@import '@fontsource-variable/dm-sans/wght-italic.css';
-@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+/* Caveat: the handwritten notebook in About. EB Garamond: the printing-press shape the cosmos samples. */
 @import '@fontsource-variable/caveat';
 @import '@fontsource-variable/eb-garamond';
 @import '@fontsource-variable/eb-garamond/wght-italic.css';
-@import '@fontsource-variable/cinzel';
-@import '@fontsource-variable/unbounded';
-@import '@fontsource-variable/plus-jakarta-sans';
-@import '@fontsource-variable/geist-mono';
+/* Fraunces (weight + optical size): the high-contrast display serif of the home masthead. */
+@import '@fontsource-variable/fraunces/opsz.css';
 @import 'tailwindcss';
 
 @theme {
-  /* Deep space: the page below the cosmos stays in the night it came from. Text and lines are moonlight. */
-  --color-paper: #08071a;
-  --color-paper-deep: #0f0d26;
-  --color-ink: #ecebf8;
-  /* Muted text keeps WCAG AA contrast on the night background. */
-  --color-muted: #a29ec4;
-  --color-cobalt: #93a3ff;
-  --color-cobalt-deep: #b6c1ff;
-  --color-tangerine: #ff9b66;
-  --color-lavender: #c3b4ee;
-  --color-card: #121030;
-  --color-line: #29264d;
+  /* Lab notebook: graphite paper, warm off-white ink, one chartreuse accent for marks and annotations. */
+  --color-paper: #151618;
+  --color-paper-deep: #222427;
+  --color-ink: #e7e4db;
+  /* Secondary text; AA on both surfaces. */
+  --color-muted: #959891;
+  /* The old accent names all resolve to the single chartreuse accent (and a lighter tint for hover), so no
+     component can reintroduce another colour by name. */
+  --color-accent: #d5e58a;
+  --color-cobalt: #d5e58a;
+  --color-cobalt-deep: #e4efb3;
+  --color-tangerine: #d5e58a;
+  --color-lavender: #b9c08f;
+  --color-card: #222427;
+  --color-line: #2e3034;
 
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-ui: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-future: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hud: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-hand: 'Caveat Variable', 'Segoe Print', cursive;
   --font-serif: 'EB Garamond Variable', Garamond, 'Times New Roman', serif;
-  --font-carved: 'Cinzel Variable', 'Trajan Pro', Georgia, serif;
-  /* Cosmos hero: a wide futuristic display face, a crisp UI grotesk (as on bencho.dev) and a mono for readouts. */
-  --font-future: 'Unbounded Variable', 'Space Grotesk Variable', sans-serif;
-  --font-ui: 'Plus Jakarta Sans Variable', 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-hud: 'Geist Mono Variable', 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-carved: 'EB Garamond Variable', Garamond, serif;
 
-  /* "Words that stayed": a reading-journal palette used only in that section. */
-  --color-ivory: #f5efe3;
-  --color-parchment: #fbf7ef;
-  --color-beige: #e8dcc6;
-  --color-espresso: #3a2a1f;
-  --color-sepia: #6f5f50;
-  --color-olive: #5f6440;
-  --color-gold: #a8884f;
+  /* "Words that stayed" journal tones, now warm-graphite variants. */
+  --color-ivory: #e7e4db;
+  --color-parchment: #222427;
+  --color-beige: #2e3034;
+  --color-espresso: #e7e4db;
+  --color-sepia: #959891;
+  --color-olive: #959891;
+  --color-gold: #d5e58a;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The home masthead's printed palette: solid blocks only, no gradients. */
+  --color-forest: #293e30;
+  --color-cream: #f1e9d8;
+  --color-mustard: #eeb23e;
+  --color-terracotta: #ba7146;
+  --color-ink-deep: #191b17;
+  --font-editorial: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
 }
 
 @layer base {
@@ -65,33 +74,23 @@
       transition-duration: 0.01ms !important;
     }
   }
-  /* A fixed starfield and two faint nebulae behind every section. */
+  /* A barely-there monochrome grain over the solid graphite, for depth without colour. */
   body::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image:
-      radial-gradient(1px 1px at 23px 41px, rgb(255 255 255 / 0.75), transparent 60%),
-      radial-gradient(1px 1px at 131px 97px, rgb(255 255 255 / 0.5), transparent 60%),
-      radial-gradient(1.5px 1.5px at 77px 163px, rgb(214 204 255 / 0.8), transparent 60%),
-      radial-gradient(1px 1px at 201px 13px, rgb(255 255 255 / 0.45), transparent 60%),
-      radial-gradient(1px 1px at 311px 211px, rgb(255 255 255 / 0.6), transparent 60%),
-      radial-gradient(1.5px 1.5px at 389px 61px, rgb(190 225 255 / 0.7), transparent 60%),
-      radial-gradient(60% 45% at 85% 20%, rgb(120 90 255 / 0.13), transparent 70%),
-      radial-gradient(55% 40% at 10% 80%, rgb(60 120 255 / 0.1), transparent 70%);
-    background-size:
-      240px 240px, 240px 240px, 240px 240px, 240px 240px,
-      420px 420px, 420px 420px,
-      100% 100%, 100% 100%;
+    opacity: 0.018;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
   body {
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
-    line-height: 1.6;
+    line-height: 1.65;
+    font-feature-settings: 'ss01', 'cv11';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -100,19 +99,20 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
-    line-height: 1.05;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
     text-wrap: balance;
   }
   p {
     text-wrap: pretty;
   }
   ::selection {
-    background: var(--color-cobalt);
-    color: var(--color-paper);
+    background: rgb(213 229 138 / 0.35);
+    color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-cobalt);
+    outline: 1px solid var(--color-accent);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -126,12 +126,13 @@
 }
 
 @layer components {
-  /* Small uppercase section identifiers, e.g. "§ 02 — PROJECTS". */
+  /* Small sentence-case identifiers in mono: section names, field labels, metadata keys.
+     Never below 0.8rem, and no uppercase tracking: they inform, they don't decorate. */
   .label {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.01em;
+    line-height: 1.5;
     color: var(--color-muted);
   }
   .serif-italic {
@@ -149,8 +150,8 @@
   /* Faint engineering-paper grid used behind a few visuals. */
   .grid-paper {
     background-image:
-      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+      linear-gradient(to right, rgb(231 228 219 / 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(231 228 219 / 0.035) 1px, transparent 1px);
     background-size: 28px 28px;
   }
   .link-underline {
@@ -169,10 +170,10 @@
 @keyframes pulse-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(54 87 214 / 0.45);
+    box-shadow: 0 0 0 0 rgb(213 229 138 / 0.35);
   }
   50% {
-    box-shadow: 0 0 0 6px rgb(54 87 214 / 0);
+    box-shadow: 0 0 0 6px rgb(213 229 138 / 0);
   }
 }
 .pulse-dot {
@@ -201,9 +202,9 @@
   animation: scroll-cue 1.8s var(--ease-out-expo) infinite;
 }
 
-/* Hero claw: a striped steel cable and a gentle idle sway around the top of the cable. */
+/* Hero claw (unused prototype in components/Hero): a flat steel cable and a gentle idle sway around its top. */
 .claw-stripes {
-  background: repeating-linear-gradient(to bottom, var(--color-ink) 0 6px, #d9d8d2 6px 10px);
+  background: #d9d8d2;
 }
 @keyframes claw-sway {
   0%,
@@ -219,7 +220,7 @@
   animation: claw-sway 3.2s ease-in-out infinite;
 }
 .claw-steel {
-  background: linear-gradient(90deg, #8f8e88, #ecebe6 45%, #b9b8b2 70%, #8f8e88);
+  background: #b9b8b2;
 }
 
 /* ——— The vault (ancient prototype) ——— */
@@ -294,39 +295,23 @@ html.lenis body {
   overflow: hidden;
 }
 
-/* Liquid glass: frosted, saturated backdrop with a lit top edge and a soft specular sheen. */
+/* Formerly liquid glass; now a flat, hairline-bordered surface (no blur, no sheen, no shadow). The class name
+   stays so every panel that used it follows the editorial style. */
 .glass {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.025));
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    inset 0 -1px 0 rgb(255 255 255 / 0.05),
-    inset 0 0 24px rgb(255 255 255 / 0.03),
-    0 14px 44px rgb(0 0 0 / 0.45);
+  background: rgb(32 30 27 / 0.92);
+  border: 1px solid var(--color-line);
+  box-shadow: none;
 }
-.glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(120% 70% at 18% -10%, rgb(255 255 255 / 0.2), transparent 55%);
-}
-
 /* Film grain over the cosmos. */
 .grain::after {
   content: '';
   position: absolute;
   inset: -50%;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: 0.02;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: grain 0.9s steps(5) infinite;
 }
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -337,32 +322,12 @@ html.lenis body {
   100% { transform: translate(0, 0); }
 }
 
-/* Light sweeping across "Slide to ignite". */
+/* Once a light sweep and a holographic chrome; both are now plain type in the palette. */
 .shimmer-text {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.35) 0%, rgb(255 255 255 / 0.35) 40%, #fff 50%, rgb(255 255 255 / 0.35) 60%, rgb(255 255 255 / 0.35) 100%);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer 2.6s linear infinite;
+  color: var(--color-ink);
 }
-@keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -150% 0; }
-}
-
-/* Holographic chrome lettering (violet → white → cyan), with a slow glint. */
 .chrome-text {
-  background: linear-gradient(100deg, #b696ff 0%, #e9e2ff 30%, #ffffff 45%, #c9f3ff 60%, #80e4ff 80%, #b696ff 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: chrome 7s ease-in-out infinite alternate;
-}
-@keyframes chrome {
-  from { background-position: 0% 0; }
-  to { background-position: 100% 0; }
+  color: var(--color-ink);
 }
 
 /* Nebula clouds behind the cosmos canvas: soft radial washes that drift (transforms only, no blur filters). */
@@ -386,6 +351,11 @@ html.lenis body {
   }
 }
 
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* The astronaut's idle float and its antenna light. */
 @keyframes drift {
   0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -394,4 +364,38 @@ html.lenis body {
 @keyframes blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
+}
+
+/* Over the cosmos canvas a backdrop blur would be recomputed every frame; glass there is opaque graphite. */
+#home .glass,
+.glass.glass-flat {
+  background: rgb(22 21 19 / 0.9);
+}
+
+/* ── Home masthead ─────────────────────────────────────────────────────────── */
+/* Printed-paper grain over the forest block: a fixed noise tile, nothing animated. */
+.masthead-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.masthead-display {
+  font-family: var(--font-editorial);
+  font-variation-settings: 'opsz' 144;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.8;
+}
+/* Decorative outlined letterforms: a hairline stroke, no fill. */
+.masthead-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--color-mustard);
+}
+/* A solid ink offset under type that crosses the photograph: a misregistered print, not a glow. */
+.masthead-ink-shadow {
+  text-shadow: 0.035em 0.035em 0 var(--color-ink-deep);
 }

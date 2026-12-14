@@ -1,9 +1,19 @@
-// Personality cards (About) and the rabbit-hole scrapbook (Beyond Code).
+// Personality notes (About) and the rabbit-hole scrapbook (Beyond Code).
+// Each note says what the word means in practice; facts come from projects.ts, speaking.ts and timeline.ts.
 
 export const personalityCards = [
-  { n: '01', title: 'The Builder', body: 'I enjoy turning ideas into working applications.', accent: '#93A3FF', glyph: '▲' },
-  { n: '02', title: 'The Speaker', body: 'I enjoy presenting ideas and communicating with people.', accent: '#C3B4EE', glyph: '“' },
-  { n: '03', title: 'The Debater', body: 'I like questioning assumptions and exploring different perspectives.', accent: '#FF9B66', glyph: '⇄' },
+  {
+    title: 'The builder',
+    body: 'Five case studies so far: a React and FastAPI storefront with row-locked checkout, a pgvector search with an LLM reranker, a blogging platform, an urban-heat simulator and the network layer of a peer-to-peer storage system.',
+  },
+  {
+    title: 'The speaker',
+    body: 'I represent NIT Jalandhar’s Literary and Debating Club at Model United Nations conferences, with an Honourable Mention and Verbal Mentions so far.',
+  },
+  {
+    title: 'The debater',
+    body: 'I’ve won inter-school and inter-college debate competitions, where the work is thinking quickly under pressure.',
+  },
 ]
 
 export type RabbitHole = {

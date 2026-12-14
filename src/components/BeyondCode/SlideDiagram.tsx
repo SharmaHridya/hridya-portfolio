@@ -42,8 +42,10 @@ function star(cx: number, cy: number, r: number): string {
   )
 }
 
-const INK = '#202124'
-const MUTED = '#9a9a94'
+// Palette tokens, so the diagram follows the site's warm graphite theme.
+const INK = 'var(--color-ink)'
+const MUTED = 'var(--color-muted)'
+const ACCENT = 'var(--color-accent)'
 
 type Props = { kind: SlideDiagramKind; shown: number; accent: string }
 
@@ -52,7 +54,7 @@ export function SlideDiagram({ kind, shown, accent }: Props) {
   const reduced = useReducedMotion()
   const draw = { initial: { pathLength: reduced ? 1 : 0 }, animate: { pathLength: 1 }, transition: { duration: 0.8, ease: 'easeInOut' as const } }
   const fade = { initial: { opacity: reduced ? 1 : 0 }, animate: { opacity: 1 }, transition: { duration: 0.4, delay: 0.2 } }
-  const color = accent === INK ? '#3657D6' : accent
+  const color = accent === INK ? ACCENT : accent
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-full max-h-[300px] w-full overflow-visible" role="img" aria-label={describe(kind, shown)}>
@@ -80,7 +82,7 @@ type Fade = { initial: { opacity: number }; animate: { opacity: number }; transi
 
 function Ball({ x, color }: { x: number; color: string }) {
   return (
-    <motion.circle r={7} fill={color} stroke="#fff" strokeWidth={2} initial={false} animate={{ cx: x, cy: y(x) - 7 }} transition={{ type: 'spring', stiffness: 140, damping: 16 }} />
+    <motion.circle r={7} fill={color} stroke="var(--color-paper)" strokeWidth={2} initial={false} animate={{ cx: x, cy: y(x) - 7 }} transition={{ type: 'spring', stiffness: 140, damping: 16 }} />
   )
 }
 
@@ -181,8 +183,8 @@ function StepSize({ shown, color }: { shown: number; color: string }) {
   return (
     <g>
       {shown >= 1 && <Trail pts={descend(start, 0.06, 7)} color={MUTED} />}
-      {shown >= 2 && <Trail pts={descend(start, 1.82, 6)} color="#F28B54" />}
-      {shown >= 3 && <Trail pts={descend(start, 0.55, 5)} color={color === '#B6A6D9' ? '#3657D6' : color} />}
+      {shown >= 2 && <Trail pts={descend(start, 1.82, 6)} color={INK} />}
+      {shown >= 3 && <Trail pts={descend(start, 0.55, 5)} color={color} />}
     </g>
   )
 }

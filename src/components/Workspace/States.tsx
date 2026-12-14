@@ -1,17 +1,18 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import { cn } from '../../utils/format'
 
-export function ErrorState({ message, onRetry, dark }: { message: string; onRetry: () => void; dark?: boolean }) {
+// `dark` is kept for API compatibility: the workspace is no longer an inverted panel, so every state
+// renders the same graphite treatment.
+export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void; dark?: boolean }) {
   return (
-    <div role="alert" className={cn('flex flex-col items-start gap-3 rounded-2xl border p-6', dark ? 'border-paper/15 bg-paper/5' : 'border-line bg-card')}>
+    <div role="alert" className="flex flex-col items-start gap-3 border-y border-line py-6">
       <p className="flex items-center gap-2 font-medium">
-        <AlertTriangle className="size-4 text-tangerine" aria-hidden />
+        <AlertTriangle className="size-4 text-accent" aria-hidden />
         Couldn’t load this right now.
       </p>
-      <p className={cn('text-sm', dark ? 'text-paper/65' : 'text-muted')}>{message}</p>
+      <p className="text-[0.95rem] text-muted">{message}</p>
       <button
         onClick={onRetry}
-        className={cn('inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm', dark ? 'border-paper/30 hover:bg-paper hover:text-ink' : 'border-line hover:border-ink')}
+        className="inline-flex items-center gap-2 rounded-sm border border-line px-3.5 py-1.5 text-sm text-ink/85 transition-colors hover:border-muted hover:text-ink"
       >
         <RefreshCw className="size-3.5" aria-hidden /> Try again
       </button>
@@ -19,10 +20,11 @@ export function ErrorState({ message, onRetry, dark }: { message: string; onRetr
   )
 }
 
-export function EmptyState({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
-  return <p className={cn('rounded-xl border border-dashed p-6 text-center text-sm', dark ? 'border-paper/20 text-paper/60' : 'border-line text-muted')}>{children}</p>
+export function EmptyState({ children }: { children: React.ReactNode; dark?: boolean }) {
+  return <p className="border-y border-line py-6 text-[0.95rem] text-muted">{children}</p>
 }
 
+/** Loading placeholder. The pulse signals loading; global reduced-motion CSS stops it after one cycle. */
 export function DarkSkeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-lg bg-paper/10 ${className}`} aria-hidden />
+  return <div className={`animate-pulse rounded-sm bg-ink/[0.05] ${className}`} aria-hidden />
 }

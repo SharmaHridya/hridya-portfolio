@@ -9,7 +9,7 @@ const MLPlayground = lazy(() => import('./MLPlayground'))
 
 export function CuriosityLab() {
   return (
-    <section id="lab" aria-labelledby="lab-title" className="border-t border-line py-24 md:py-32">
+    <section id="lab" aria-labelledby="lab-title" className="py-24 md:py-32">
       <div className="container-x">
         <SectionHeader
           id="lab-title"

@@ -13,10 +13,10 @@ export type HeroBox = {
 }
 
 export const heroBoxes: HeroBox[] = [
-  { id: 'about', number: '01', label: ['About', 'me'], caption: 'Who keeps asking all the questions', tone: 'tangerine' },
+  { id: 'about', number: '01', label: ['About', 'me'], caption: 'An instrumentation student at NIT Jalandhar who builds software', tone: 'tangerine' },
   { id: 'projects', number: '02', label: ['The', 'work'], caption: 'Five builds, each with a playable miniature', tone: 'paper' },
   { id: 'workspace', number: '03', label: ['Open', 'workspace'], caption: 'Live GitHub and LeetCode activity', tone: 'tangerine' },
   { id: 'beyond', number: '04', label: ['Beyond', 'code'], caption: 'Debates, MUN and rabbit holes', tone: 'lavender' },
-  { id: 'journey', number: '05', label: ['The', 'journey'], caption: 'Milestones, still in progress', tone: 'paper' },
+  { id: 'journey', number: '05', label: ['The', 'journey'], caption: 'From C++ fundamentals to distributed systems', tone: 'paper' },
   { id: 'contact', number: '06', label: ['Say', 'hello'], caption: 'Straight to my inbox', tone: 'tangerine' },
 ]

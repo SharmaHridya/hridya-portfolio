@@ -67,15 +67,16 @@ export function ContactForm() {
   if (status.kind === 'sent') {
     return (
       <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         role="status"
-        className="flex h-full min-h-[420px] flex-col items-start justify-center rounded-[24px] border border-line bg-card p-8 md:p-12"
+        className="flex h-full min-h-[420px] flex-col items-start justify-center border-t border-line pt-10"
       >
-        <CheckCircle2 className="size-10 text-[#3c9a5f]" aria-hidden />
-        <h3 className="mt-6 text-3xl font-semibold">Message sent. Thank you!</h3>
-        <p className="mt-3 max-w-md text-ink/75">It’s in my inbox now. I’ll get back to you at the address you gave.</p>
-        <button onClick={() => setStatus({ kind: 'idle' })} className="link-underline mt-8 text-sm text-cobalt-deep">
+        <CheckCircle2 className="size-8 text-accent" strokeWidth={1.5} aria-hidden />
+        <h3 className="mt-6 text-3xl font-medium tracking-[-0.03em]">Message sent. Thank you!</h3>
+        <p className="mt-3 max-w-md text-ink/80">It’s in my inbox now. I’ll get back to you at the address you gave.</p>
+        <button onClick={() => setStatus({ kind: 'idle' })} className="link-underline mt-8 text-[0.95rem] text-accent">
           Send another message
         </button>
       </motion.div>
@@ -85,8 +86,8 @@ export function ContactForm() {
   const sending = status.kind === 'sending'
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-[24px] border border-line bg-card p-6 md:p-10" aria-describedby="cf-note">
-      <div className="grid gap-5 md:grid-cols-2">
+    <form onSubmit={submit} noValidate className="relative border-t border-line pt-8" aria-describedby="cf-note">
+      <div className="grid gap-6 md:grid-cols-2">
         <Field id="name" label="Name" error={touched.name ? errors.name : undefined}>
           <input
             id="cf-name"
@@ -124,7 +125,7 @@ export function ContactForm() {
           />
         </Field>
       </div>
-      <div className="mt-5">
+      <div className="mt-6">
         <Field id="subject" label="Subject" error={touched.subject ? errors.subject : undefined}>
           <input
             id="cf-subject"
@@ -142,7 +143,7 @@ export function ContactForm() {
           />
         </Field>
       </div>
-      <div className="mt-5">
+      <div className="mt-6">
         <Field id="message" label="Message" error={touched.message ? errors.message : undefined} hint={`${fields.message.length}/5000`}>
           <textarea
             id="cf-message"
@@ -179,8 +180,8 @@ export function ContactForm() {
             exit={{ opacity: 0, height: 0 }}
             className="mt-6 overflow-hidden"
           >
-            <p className="flex gap-3 rounded-xl border border-tangerine/50 bg-tangerine/10 p-4 text-sm text-[#7a3412]">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <p className="flex gap-3 border-l border-accent py-1 pl-4 text-[0.95rem] leading-relaxed text-ink/85">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
               <span>
                 {status.message} You can also email me directly at{' '}
                 <a className="underline" href={`mailto:${profile.email}?subject=${encodeURIComponent(fields.subject)}`}>
@@ -194,13 +195,13 @@ export function ContactForm() {
       </AnimatePresence>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <p id="cf-note" className="max-w-xs text-xs text-muted">
+        <p id="cf-note" className="max-w-xs text-[0.9rem] text-muted">
           Your details are only used to reply to you.
         </p>
         <button
           type="submit"
           disabled={sending}
-          className="group inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3 font-medium text-paper transition-colors hover:bg-cobalt disabled:opacity-70"
+          className="group inline-flex items-center gap-2 rounded-sm border border-ink/80 px-5 py-2.5 font-medium text-ink transition-colors duration-300 hover:border-accent hover:text-accent disabled:opacity-60"
         >
           {sending ? (
             <>
@@ -219,8 +220,9 @@ export function ContactForm() {
 
 const inputClass = (invalid: boolean) =>
   cn(
-    'mt-1.5 w-full rounded-xl border bg-paper px-4 py-3 text-base transition-colors outline-none placeholder:text-muted focus:border-cobalt focus:bg-card focus:ring-4 focus:ring-cobalt/10',
-    invalid ? 'border-[#c2410c]' : 'border-line hover:border-ink/30',
+    'mt-2 w-full rounded-sm border bg-paper-deep/60 px-3.5 py-2.5 text-base text-ink transition-colors duration-300 outline-none placeholder:text-muted focus:border-ink/70 focus:bg-paper-deep',
+    // Errors are carried by the message below and aria-invalid; the brass edge is a secondary cue.
+    invalid ? 'border-accent' : 'border-line hover:border-ink/30',
   )
 
 function Field({ id, label, error, hint, children }: { id: string; label: string; error?: string; hint?: string; children: React.ReactNode }) {
@@ -230,12 +232,12 @@ function Field({ id, label, error, hint, children }: { id: string; label: string
         <label htmlFor={`cf-${id}`} className="label text-ink">
           {label}
         </label>
-        {hint && <span className="font-mono text-[0.65rem] text-muted">{hint}</span>}
+        {hint && <span className="font-mono text-[0.8rem] text-muted">{hint}</span>}
       </div>
       {children}
       <AnimatePresence>
         {error && (
-          <motion.p id={`cf-${id}-error`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1.5 text-sm text-[#b23c0a]">
+          <motion.p id={`cf-${id}-error`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-1.5 text-[0.9rem] text-accent">
             {error}
           </motion.p>
         )}

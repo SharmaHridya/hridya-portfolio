@@ -6,9 +6,11 @@ export type DoodleStep =
   | { kind: 'text'; text: string; x: number; y: number; size: number; color: string }
   | { kind: 'path'; d: string; color: string; width?: number }
 
-const INK = '#202124'
-const COBALT = '#3657D6'
-const TANGERINE = '#F28B54'
+// Colours are the site's palette tokens (applied through `style`, so CSS variables resolve):
+// ivory ink for the writing, brass for emphasis, and a softer graphite for the margin doodles.
+const INK = 'var(--color-ink)'
+const COBALT = 'var(--color-accent)'
+const TANGERINE = 'var(--color-muted)'
 
 export const doodleSteps: DoodleStep[] = [
   { kind: 'text', text: 'Hi, I’m Hridya!', x: 70, y: 92, size: 58, color: INK },

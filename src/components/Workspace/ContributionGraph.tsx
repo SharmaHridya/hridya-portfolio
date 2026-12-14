@@ -4,7 +4,15 @@ import { GitHubIcon } from '../ui/BrandIcons'
 import { DarkSkeleton, EmptyState } from './States'
 import type { GitHubData } from './types'
 
-const LEVELS = ['rgba(248,247,242,0.07)', '#2f3f86', '#3657D6', '#7d93ea', '#F28B54']
+// Monochrome warm steps: a faint ivory cell for empty days, then the brass accent at rising strength.
+// CSS variables, so they're applied through `style` (SVG attributes don't resolve var()).
+const LEVELS = [
+  'color-mix(in srgb, var(--color-ink) 6%, transparent)',
+  'color-mix(in srgb, var(--color-accent) 28%, transparent)',
+  'color-mix(in srgb, var(--color-accent) 50%, transparent)',
+  'color-mix(in srgb, var(--color-accent) 75%, transparent)',
+  'var(--color-accent)',
+]
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function ContributionGraph({ data, loading }: { data: GitHubData | null; loading: boolean }) {
@@ -30,22 +38,22 @@ export function ContributionGraph({ data, loading }: { data: GitHubData | null; 
     : []
 
   return (
-    <div className="h-full rounded-[22px] border border-paper/15 bg-paper/[0.03] p-6 md:p-8">
+    <div className="h-full">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <a href={profile.links.github} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3">
-          <GitHubIcon className="size-6" />
+          <GitHubIcon className="size-5 text-muted transition-colors group-hover:text-ink" />
           <span>
-            <span className="block font-display text-xl font-semibold group-hover:text-lavender">@{profile.githubUser}</span>
-            <span className="font-mono text-xs text-paper/55">github.com ↗</span>
+            <span className="block font-display text-xl font-medium transition-colors group-hover:text-cobalt-deep">@{profile.githubUser}</span>
+            <span className="font-mono text-[0.8rem] text-muted">github.com ↗</span>
           </span>
         </a>
-        <dl className="flex gap-6">
+        <dl className="flex gap-8">
           {loading && !data
             ? [0, 1, 2].map((i) => <DarkSkeleton key={i} className="h-12 w-20" />)
             : stats.map((s) => (
                 <div key={s.label}>
-                  <dd className="font-display text-3xl font-semibold tabular-nums">{s.value}</dd>
-                  <dt className="font-mono text-[0.65rem] text-paper/55">{s.label}</dt>
+                  <dd className="font-display text-3xl font-normal tracking-[-0.02em] tabular-nums">{s.value}</dd>
+                  <dt className="mt-1 font-mono text-[0.8rem] text-muted">{s.label}</dt>
                 </div>
               ))}
         </dl>
@@ -69,7 +77,7 @@ export function ContributionGraph({ data, loading }: { data: GitHubData | null; 
                   return (
                     <g key={w} transform={`translate(${w * 13}, 14)`}>
                       {showMonth && (
-                        <text y={-4} fontSize="8" fontFamily="JetBrains Mono Variable" fill="rgba(248,247,242,0.5)">
+                        <text y={-4} fontSize="10" fontFamily="IBM Plex Mono, monospace" style={{ fill: 'var(--color-muted)' }}>
                           {MONTHS[new Date(first!.date).getUTCMonth()]}
                         </text>
                       )}
@@ -80,8 +88,8 @@ export function ContributionGraph({ data, loading }: { data: GitHubData | null; 
                             y={i * 13}
                             width={10}
                             height={10}
-                            rx={2}
-                            fill={LEVELS[d.level] ?? LEVELS[0]}
+                            rx={1.5}
+                            style={{ fill: LEVELS[d.level] ?? LEVELS[0] }}
                             onPointerEnter={() => setHover(d)}
                             onPointerLeave={() => setHover(null)}
                           />
@@ -92,7 +100,7 @@ export function ContributionGraph({ data, loading }: { data: GitHubData | null; 
                 })}
               </svg>
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 font-mono text-[0.68rem] text-paper/60">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 font-mono text-[0.8rem] text-muted">
               <span aria-live="polite">
                 {hover
                   ? `${hover.count} contribution${hover.count === 1 ? '' : 's'} on ${new Date(hover.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}`
@@ -101,7 +109,7 @@ export function ContributionGraph({ data, loading }: { data: GitHubData | null; 
               <span className="flex items-center gap-1">
                 less
                 {LEVELS.map((c) => (
-                  <span key={c} className="size-2.5 rounded-[2px]" style={{ background: c }} />
+                  <span key={c} className="size-2.5 rounded-[1.5px]" style={{ background: c }} />
                 ))}
                 more
               </span>

@@ -18,8 +18,9 @@ const toXY = (lon: number, lat: number) => ({
   y: ((BOUNDS.lat[1] - lat) / (BOUNDS.lat[1] - BOUNDS.lat[0])) * ROWS,
 })
 
-const HEAT = ['#fbe9d9', '#f7c9a5', '#f2a578', '#F28B54', '#e0603a', '#b8402a']
-const GREEN = ['#f2f1ea', '#dfe8cf', '#c3d9a8', '#9fc480', '#78ab5c', '#4f8a3e']
+// Drawn as a dot-density plate: dot size encodes the value, so the map stays monochrome.
+const radius = (v: number) => 0.06 + v * 0.4
+const LEGEND = [0.08, 0.3, 0.55, 0.8, 1]
 
 /**
  * A stylised field, not satellite data: temperature rises near each hotspot and
@@ -40,13 +41,11 @@ export function HeatmapVisual() {
     })
   }, [])
 
-  const palette = layer === 'lst' ? HEAT : GREEN
-
   return (
     <Frame title="uhi-simulator · delhi ncr" note="Illustrative">
-      <div className="flex h-full flex-col bg-paper p-4">
+      <div className="flex h-full flex-col p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex gap-1 rounded-full bg-line/60 p-0.5 font-mono text-[0.62rem]" role="radiogroup" aria-label="Map layer">
+          <div className="flex items-center divide-x divide-line font-mono text-[0.62rem]" role="radiogroup" aria-label="Map layer">
             {(
               [
                 ['lst', 'Land surface temp'],
@@ -58,7 +57,7 @@ export function HeatmapVisual() {
                 role="radio"
                 aria-checked={layer === id}
                 onClick={() => setLayer(id)}
-                className={`rounded-full px-2.5 py-1 transition-colors ${layer === id ? 'bg-card text-ink shadow-sm' : 'text-muted'}`}
+                className={`px-2.5 py-0.5 transition-colors first:pl-0 ${layer === id ? 'text-ink underline decoration-accent underline-offset-4' : 'text-muted hover:text-ink'}`}
               >
                 {label}
               </button>
@@ -66,19 +65,17 @@ export function HeatmapVisual() {
           </div>
           <span className="hidden font-mono text-[0.6rem] text-muted sm:block">{hover ?? 'hover a hotspot'}</span>
         </div>
-        <svg viewBox={`0 0 ${COLS} ${ROWS}`} className="min-h-0 w-full flex-1 rounded-lg" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Stylised ${layer === 'lst' ? 'temperature' : 'vegetation'} map of Delhi NCR with five hotspots`}>
+        <svg viewBox={`0 0 ${COLS} ${ROWS}`} className="min-h-0 w-full flex-1" preserveAspectRatio="xMidYMid meet" role="img" aria-label={`Stylised ${layer === 'lst' ? 'temperature' : 'vegetation'} map of Delhi NCR with five hotspots`}>
           {field.map((v, i) => {
             const shade = layer === 'lst' ? v : 1 - v
             return (
-              <rect
+              <circle
                 key={i}
-                x={i % COLS}
-                y={Math.floor(i / COLS)}
-                width={0.94}
-                height={0.94}
-                rx={0.12}
-                fill={palette[Math.min(palette.length - 1, Math.floor(shade * palette.length))]}
-                style={{ transition: 'fill 0.5s' }}
+                cx={(i % COLS) + 0.5}
+                cy={Math.floor(i / COLS) + 0.5}
+                r={radius(shade)}
+                className="fill-ink/55"
+                style={{ transition: 'r 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}
               />
             )
           })}
@@ -87,10 +84,10 @@ export function HeatmapVisual() {
             const on = hover === h.name
             return (
               <g key={h.name} onPointerEnter={() => setHover(h.name)} onPointerLeave={() => setHover(null)} className="cursor-pointer">
-                <circle cx={x} cy={y} r={on ? 1.6 : 1.1} fill="none" stroke="#202124" strokeWidth={0.12} style={{ transition: 'r 0.3s' }} />
-                <circle cx={x} cy={y} r={0.35} fill="#202124" />
+                <circle cx={x} cy={y} r={on ? 1.6 : 1.1} fill="none" className={on ? 'stroke-accent' : 'stroke-ink'} strokeWidth={0.08} style={{ transition: 'r 0.4s' }} />
+                <circle cx={x} cy={y} r={0.22} className={on ? 'fill-accent' : 'fill-ink'} />
                 {on && (
-                  <text x={x + 1.8} y={y + 0.35} fontSize={1} fontFamily="JetBrains Mono Variable" fill="#202124">
+                  <text x={x + 1.8} y={y + 0.35} fontSize={1} className="fill-ink font-mono">
                     {h.name}
                   </text>
                 )}
@@ -100,11 +97,11 @@ export function HeatmapVisual() {
         </svg>
         <div className="mt-2 flex items-center gap-2 font-mono text-[0.58rem] text-muted">
           <span>{layer === 'lst' ? 'cooler' : 'sparse'}</span>
-          <span className="flex h-1.5 flex-1 overflow-hidden rounded-full">
-            {palette.map((c) => (
-              <span key={c} className="flex-1" style={{ background: c }} />
+          <svg viewBox="0 0 50 4" className="h-2 flex-1" preserveAspectRatio="xMidYMid meet" aria-hidden>
+            {LEGEND.map((v, k) => (
+              <circle key={v} cx={5 + k * 10} cy={2} r={radius(v) * 4} className="fill-ink/55" />
             ))}
-          </span>
+          </svg>
           <span>{layer === 'lst' ? 'hotter' : 'dense'}</span>
         </div>
       </div>

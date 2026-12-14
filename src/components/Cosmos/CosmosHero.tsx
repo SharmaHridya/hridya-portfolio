@@ -1,123 +1,38 @@
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { heroBoxes } from '../../data/boxes'
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { profile } from '../../data/profile'
 import { useScrollTo } from '../../hooks/useScrollTo'
-import { scrollToY } from '../../lib/smoothScroll'
-import { Cosmos, type NodePoint, type WorldLayout } from './engine'
+import { markIntroSeen, setIntroPlaying, wantsLongIntro } from '../../lib/intro'
+import { scrollToY, setScrollStops } from '../../lib/smoothScroll'
+import { Cosmos } from './engine'
 import { HoldToEnter } from './HoldToEnter'
-import {
-  CORE_INDEX,
-  dominant,
-  ERAS,
-  FLOW_INDEX,
-  GENESIS_INDEX,
-  holdProgress,
-  isEra,
-  isWorld,
-  NAME_INDEX,
-  timeline,
-  WORLD_COUNT,
-  WORLD_START,
-} from './timeline'
-import { WorldHandle, Worldline, WorldPanel } from './WorldPanel'
+import { CORE_INDEX, dominant, ERAS, GENESIS_INDEX, holdProgress, HOME, isEra, NAME_INDEX, ORIGINS, timeline, trackSvh } from './timeline'
 import { worlds } from './worlds'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-/** The sections the final pathways lead to. The work isn't one of them any more: it lives inside the cosmos. */
-const SECTIONS = heroBoxes.filter((b) => b.id !== 'projects')
-/** Height of the scroll track, in svh. Keep in step with the section's class. */
-const TRACK_SVH = 1100
-
-/** Thin blueprint frame with ring markers at the corners, as on liquidglass.onemorethink.dev. */
-function Frame() {
-  const ring = 'absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-[#06070a]'
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      <div className="absolute inset-y-0 left-[4vw] w-px bg-white/[0.07]" />
-      <div className="absolute inset-y-0 right-[4vw] w-px bg-white/[0.07]" />
-      <div className="absolute inset-x-0 top-[72px] h-px bg-white/[0.07]" />
-      <div className="absolute inset-x-0 bottom-[64px] h-px bg-white/[0.07]" />
-      <span className={ring} style={{ left: '4vw', top: 72 }} />
-      <span className={ring} style={{ left: '96vw', top: 72 }} />
-      <span className={ring} style={{ left: '4vw', top: 'calc(100% - 64px)' }} />
-      <span className={ring} style={{ left: '96vw', top: 'calc(100% - 64px)' }} />
-    </div>
-  )
-}
-
-/** Drifting violet and blue nebula behind the canvas. */
-function Nebula() {
-  const blob = (style: CSSProperties) => <div className="nebula" style={style} />
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      {blob({ left: '-18%', top: '-30%', width: '75%', height: '95%', background: 'radial-gradient(closest-side, rgb(124 92 255 / 0.34), transparent)', ['--dur' as string]: '26s', ['--dx' as string]: '6%', ['--dy' as string]: '4%' })}
-      {blob({ right: '-22%', top: '5%', width: '70%', height: '90%', background: 'radial-gradient(closest-side, rgb(46 110 255 / 0.26), transparent)', ['--dur' as string]: '31s', ['--dx' as string]: '-5%', ['--dy' as string]: '-4%' })}
-      {blob({ left: '20%', bottom: '-45%', width: '65%', height: '80%', background: 'radial-gradient(closest-side, rgb(236 92 210 / 0.16), transparent)', ['--dur' as string]: '22s', ['--dx' as string]: '-4%', ['--dy' as string]: '-6%' })}
-      {blob({ left: '35%', top: '25%', width: '32%', height: '38%', background: 'radial-gradient(closest-side, rgb(140 230 255 / 0.1), transparent)', ['--dur' as string]: '18s', ['--dx' as string]: '3%', ['--dy' as string]: '5%' })}
-    </div>
-  )
-}
-
-/** Letters that rise out of a blur one after another. */
-function Stagger({ text, className, delay = 0, step = 0.06 }: { text: string; className?: string; delay?: number; step?: number }) {
-  return (
-    <span className={className} aria-label={text}>
-      {[...text].map((ch, i) => (
-        <motion.span
-          key={i}
-          className="inline-block"
-          aria-hidden
-          initial={{ opacity: 0, y: '0.5em', filter: 'blur(10px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          transition={{ duration: 0.9, delay: delay + i * step, ease: EASE }}
-        >
-          {ch === ' ' ? ' ' : ch}
-        </motion.span>
-      ))}
-    </span>
-  )
-}
-
-/** A Tesseract-style readout in the corner: where in time we are, and what's in flight. */
-function Telemetry({ era, particles, visited, hidden }: { era: number; particles: number; visited: number; hidden: boolean }) {
-  const [signals, setSignals] = useState(3)
-  useEffect(() => {
-    const id = window.setInterval(() => setSignals(2 + Math.floor(Math.random() * 6)), 900)
-    return () => window.clearInterval(id)
-  }, [])
-  const chapter = era <= NAME_INDEX ? 'I · history' : era < FLOW_INDEX ? 'II · the work' : 'III · pathways'
-  const t = ERAS[era]?.year ?? ''
-  const rows: [string, string, boolean][] = [
-    ['t', t, true],
-    ['chapter', chapter, false],
-    ['particles', particles.toLocaleString('en-IN'), false],
-    ['signals', `${signals} in flight`, false],
-    ['worlds', `${visited} / ${WORLD_COUNT}`, true],
-  ]
-  return (
-    <dl className={`grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 font-hud text-[0.62rem] tracking-[0.12em] uppercase ${hidden ? 'max-md:hidden' : ''}`}>
-      <dt className="col-span-2 mb-1 text-white/55">Hridya.sys</dt>
-      {rows.map(([k, v, mobile]) => (
-        <div key={k} className={`contents ${mobile ? '' : 'max-md:hidden'}`}>
-          <dt className="text-white/30">{k}</dt>
-          <dd className="text-white/60 tabular-nums">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 /**
- * The cosmos hero, one continuous journey:
- * hold to enter → a big bang that writes the name → the flow of civilisation (galaxy → Earth → Giza → the press →
- * the transistor → neural nets → the name in neurons) → the name collapses into a star with five worlds, one per project,
- * travelled one by one along a worldline → pathways to the rest of the site.
+ * The first visit's intro, in ms from the moment the engine is ready: the singularity fades up, one line is held,
+ * the line dissolves as the bang begins, the name assembles, then everything else arrives.
  */
-export function CosmosHero() {
+const INTRO = { line: 800, bang: 3200, boom: 1.2, settled: 2.3, hud: 2600 }
+
+/**
+ * The cosmos hero. Two routes through the same engine:
+ * - home: the name written as a star chart (who, what, where to go) → the solar system of the work, beside an index
+ *   of the five projects. The first visit gets a slower intro; returning visitors get a short one.
+ * - origins (optional, its own page): hold to enter → the bang → the history of curiosity (galaxy → Earth → Giza →
+ *   the press → the transistor → neural nets → the name in neurons).
+ */
+export function CosmosHero({ mode = 'home' }: { mode?: 'home' | 'origins' }) {
+  const home = mode === 'home'
+  const seq = home ? HOME : ORIGINS
   const scrollTo = useScrollTo()
   const [reduced] = useState(prefersReducedMotion)
+  // The long intro plays once, on a fresh arrival at the top of the home page.
+  const [longIntro] = useState(() => home && wantsLongIntro())
   const sectionRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engine = useRef<Cosmos | null>(null)
@@ -125,23 +40,22 @@ export function CosmosHero() {
   const [loaded, setLoaded] = useState(false)
   const [ignited, setIgnited] = useState(reduced)
   const [hudOn, setHudOn] = useState(reduced)
+  const [introLine, setIntroLine] = useState(false)
   const [era, setEra] = useState(0)
-  const [flowOn, setFlowOn] = useState(false)
   const [coreOn, setCoreOn] = useState(false)
-  const [nodes, setNodes] = useState<NodePoint[]>([])
-  const [world, setWorld] = useState<WorldLayout | null>(null)
-  const [narrow, setNarrow] = useState(false)
   const [nameBox, setNameBox] = useState<{ top: number; bottom: number } | null>(null)
   const [passage, setPassage] = useState<string | null>(null)
-  // The genesis title holds only while the name is still; it leaves the moment the first morph begins.
+  // The identity block holds only while the name is still; it leaves the moment the first morph begins.
   const [genesis, setGenesis] = useState(true)
-  const [visited, setVisited] = useState<Set<number>>(() => new Set())
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
-  const cueOpacity = useTransform(scrollYProgress, [0, 0.02], [1, 0])
-  const nebulaOpacity = useTransform(scrollYProgress, [0, 0.08, 0.5, 0.9, 1], [1, 0.6, 0.45, 0.6, 0.7])
 
+  // Remembered outside React state so an engine created after ignition (a remount, or a reload that restores the
+  // scroll position before the engine exists) starts already lit instead of waiting at the singularity forever.
+  const ignitedRef = useRef(reduced)
   const ignite = useCallback(() => {
+    if (ignitedRef.current && engine.current) return
+    ignitedRef.current = true
     engine.current?.ignite()
     setIgnited(true)
   }, [])
@@ -149,23 +63,94 @@ export function CosmosHero() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const e = new Cosmos(canvas, { reduced, count: particles, sections: SECTIONS.length })
-    e.onLayout = setNodes
+    const e = new Cosmos(canvas, {
+      reduced,
+      count: particles,
+      sections: 5,
+      seq,
+      boom: longIntro ? INTRO.boom : home ? 0.5 : 1.4,
+      settled: longIntro ? INTRO.settled : home ? 1.25 : 3.4,
+    })
     e.onName = setNameBox
     e.onReady = () => setLoaded(true)
-    e.onWorld = (w) => {
-      setWorld(w)
-      setNarrow(canvas.clientWidth / Math.max(1, canvas.clientHeight) <= 1.1)
-    }
     e.progress = scrollYProgress.get()
+    if (ignitedRef.current) e.ignite()
     engine.current = e
     void e.start()
     return () => e.destroy()
-  }, [reduced, scrollYProgress, particles])
+  }, [reduced, scrollYProgress, particles, seq, home, longIntro])
 
-  // Space is the preloader's hold key, so it must never page-scroll here: a held Space keeps auto-repeating after the
-  // preloader closes and would race to the bottom. Typing a space and pressing a focused button still work.
+  // ── The intro ─────────────────────────────────────────────────────────────────────────────────────────────────
+  const introTimers = useRef<number[]>([])
+  const introDone = useRef(!longIntro)
+  const endIntro = useCallback(() => {
+    if (introDone.current) return
+    introDone.current = true
+    introTimers.current.forEach((t) => window.clearTimeout(t))
+    introTimers.current = []
+    markIntroSeen()
+    setIntroPlaying(false)
+  }, [])
+  const skipIntro = useCallback(() => {
+    if (introDone.current) return
+    setIntroLine(false)
+    ignite()
+    engine.current?.finishIntro()
+    setHudOn(true)
+    endIntro()
+  }, [ignite, endIntro])
+
+  // The navbar waits for the long intro (and only for it); leaving the page mid-intro hands it back.
   useEffect(() => {
+    setIntroPlaying(longIntro)
+    return () => setIntroPlaying(false)
+  }, [longIntro])
+
+  // First visit: the line at 0.8 s, the bang at 3.2 s.
+  useEffect(() => {
+    if (!longIntro || !loaded || introDone.current) return
+    introTimers.current.push(
+      window.setTimeout(() => setIntroLine(true), INTRO.line),
+      window.setTimeout(() => {
+        setIntroLine(false)
+        ignite()
+      }, INTRO.bang),
+    )
+    const timers = introTimers.current
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [longIntro, loaded, ignite])
+
+  // Returning visitors skip straight to a short bang.
+  useEffect(() => {
+    if (!home || longIntro || !loaded || ignited) return
+    const t = window.setTimeout(ignite, 280)
+    return () => window.clearTimeout(t)
+  }, [home, longIntro, loaded, ignited, ignite])
+
+  // The rest of the hero arrives once the name has settled.
+  useEffect(() => {
+    if (!ignited || hudOn) return
+    const t = window.setTimeout(() => setHudOn(true), longIntro ? INTRO.hud : home ? 650 : 1900)
+    return () => window.clearTimeout(t)
+  }, [ignited, hudOn, home, longIntro])
+  useEffect(() => {
+    if (hudOn) endIntro()
+  }, [hudOn, endIntro])
+
+  // Escape skips the intro.
+  useEffect(() => {
+    if (!longIntro) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') skipIntro()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [longIntro, skipIntro])
+
+  // Space is the origins hold key, so it must never page-scroll there: a held Space keeps auto-repeating after the
+  // gate closes and would race to the bottom. Typing a space and pressing a focused button still work.
+  useEffect(() => {
+    if (home) return
     const block = (e: KeyboardEvent) => {
       if (e.code !== 'Space' && e.key !== ' ') return
       const el = e.target instanceof Element ? e.target : null
@@ -174,148 +159,181 @@ export function CosmosHero() {
     }
     window.addEventListener('keydown', block)
     return () => window.removeEventListener('keydown', block)
-  }, [])
-
-  // The readout appears once the universe has settled.
-  useEffect(() => {
-    if (!ignited || hudOn) return
-    const t = window.setTimeout(() => setHudOn(true), 1900)
-    return () => window.clearTimeout(t)
-  }, [ignited, hudOn])
+  }, [home])
 
   useMotionValueEvent(scrollYProgress, 'change', (p) => {
     if (engine.current) engine.current.progress = p
-    if (p > 0.004 && !ignited) ignite()
-    const stage = timeline(p)
+    if (p > 0.004) {
+      // Scrolling during the intro is as good as skipping it.
+      if (!introDone.current) skipIntro()
+      else if (!ignited) ignite()
+    }
+    const stage = timeline(p, seq)
     const d = dominant(stage)
     setEra(d)
-    setFlowOn(stage.a === FLOW_INDEX || (stage.b === FLOW_INDEX && stage.t > 0.65))
-    setCoreOn(stage.a === CORE_INDEX && stage.t < 0.08)
+    setCoreOn(d === CORE_INDEX)
     setGenesis(stage.a === GENESIS_INDEX && stage.t < 0.03)
-    setPassage(stage.b !== stage.a && stage.t > 0.04 && stage.t < 0.94 ? (ERAS[stage.b]?.passage ?? null) : null)
+    // Narration between scenes belongs to the origins story only.
+    setPassage(!home && stage.b !== stage.a && stage.t > 0.04 && stage.t < 0.94 ? (ERAS[stage.b]?.passage ?? null) : null)
   })
 
-  const worldIdx = isWorld(era) ? era - WORLD_START : -1
-  const inWork = era >= CORE_INDEX && era < FLOW_INDEX
-
+  // Each stage is a scroll stop: one wheel, swipe or arrow press glides (with Lenis) to exactly the next one.
   useEffect(() => {
-    if (worldIdx < 0) return
-    setVisited((v) => (v.has(worldIdx) ? v : new Set(v).add(worldIdx)))
-    // Each new world starts unturned.
-    if (engine.current) {
-      engine.current.dragYaw = 0
-      engine.current.dragPitch = 0
-    }
-  }, [worldIdx])
+    if (reduced) return
+    return setScrollStops(() => {
+      const el = sectionRef.current
+      if (!el) return null
+      const top = el.getBoundingClientRect().top + window.scrollY
+      const span = el.offsetHeight - window.innerHeight
+      const stops = seq.shapes.map((k, idx) => top + (idx === 0 ? 0 : holdProgress(k, seq)) * span)
+      return { stops, end: top + span }
+    })
+  }, [reduced, seq])
 
-  const jumpTo = useCallback((k: number) => {
-    const el = sectionRef.current
-    if (!el) return
-    const top = el.getBoundingClientRect().top + window.scrollY
-    scrollToY(top + holdProgress(k) * (el.offsetHeight - window.innerHeight))
-  }, [])
-
-  // ← → travel between worlds while you're among them.
-  useEffect(() => {
-    if (!inWork) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
-      if (e.target instanceof Element && e.target.closest('input, textarea, [role="dialog"]')) return
-      e.preventDefault()
-      const cur = worldIdx < 0 ? -1 : worldIdx
-      const next = e.key === 'ArrowRight' ? Math.min(WORLD_COUNT - 1, cur + 1) : Math.max(0, cur - 1)
-      jumpTo(WORLD_START + next)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [inWork, worldIdx, jumpTo])
+  const jumpTo = useCallback(
+    (k: number) => {
+      const el = sectionRef.current
+      if (!el) return
+      const top = el.getBoundingClientRect().top + window.scrollY
+      scrollToY(top + holdProgress(k, seq) * (el.offsetHeight - window.innerHeight))
+    },
+    [seq],
+  )
 
   const current = ERAS[era]
-  const activeWorld = worldIdx >= 0 ? worlds[worldIdx] : null
+  const introPlaying = longIntro && !hudOn
 
   return (
     <section
       ref={sectionRef}
-      id="home"
+      id={home ? 'home' : 'origins'}
       aria-labelledby="hero-title"
       data-nav-dark="true"
-      className="relative h-[1100svh] bg-paper"
+      className="relative bg-paper"
+      style={{ height: `${trackSvh(seq)}svh` }}
     >
       <h1 id="hero-title" className="sr-only">
-        {profile.name}: a mind full of questions, a keyboard full of possibilities.
+        {home ? `${profile.name}: ${profile.roles[0]} and ${profile.roles[1]}` : 'Origins: a short history of curiosity'}
       </h1>
-      {/* Where "Projects" links land: the moment the five worlds appear. */}
-      <div
-        id="projects"
-        aria-hidden
-        className="pointer-events-none absolute left-0 h-px w-px"
-        style={{ top: `calc(${holdProgress(CORE_INDEX)} * ${TRACK_SVH - 100}svh)` }}
-      />
+      {/* Where "Work" links land: the solar system and its index. */}
+      {home && (
+        <div
+          id="projects"
+          aria-hidden
+          className="pointer-events-none absolute left-0 h-px w-px"
+          style={{ top: `calc(${holdProgress(CORE_INDEX, seq)} * ${trackSvh(seq) - 100}svh)` }}
+        />
+      )}
 
       <div
-        className="grain sticky top-0 h-[100svh] overflow-hidden rounded-b-[2.5rem] bg-[#05050c] text-white"
+        className="grain sticky top-0 h-[100svh] overflow-hidden border-b border-line bg-paper text-ink"
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           engine.current?.setPointer(e.clientX - r.left, e.clientY - r.top)
         }}
         onPointerLeave={() => engine.current?.setPointer(-1e4, -1e4)}
       >
-        <motion.div className="absolute inset-0" initial={false} animate={{ opacity: ignited ? 1 : 0.25 }} transition={{ duration: 2.6, ease: 'easeOut' }}>
-          <motion.div className="absolute inset-0" style={{ opacity: nebulaOpacity }}>
-            <Nebula />
-          </motion.div>
-        </motion.div>
-        <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_45%,transparent_55%,rgb(0_0_0/0.65))]" aria-hidden />
-        <Frame />
+        <motion.canvas
+          ref={canvasRef}
+          className="absolute inset-0 size-full"
+          initial={{ opacity: longIntro ? 0 : 1 }}
+          animate={{ opacity: !longIntro || loaded ? 1 : 0 }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+          aria-hidden
+        />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_85%_at_50%_45%,transparent_70%,rgb(10_9_8/0.28))]" aria-hidden />
 
-        {/* 1 · Hold to enter */}
-        <AnimatePresence>{!ignited && <HoldToEnter key="enter" loaded={loaded} onEnter={ignite} />}</AnimatePresence>
+        {/* The way in. Origins keeps the hold-to-enter ritual; the first visit home gets one held line. */}
+        {!home && <AnimatePresence>{!ignited && <HoldToEnter key="enter" loaded={loaded} onEnter={ignite} />}</AnimatePresence>}
+        <AnimatePresence>
+          {introLine && (
+            <motion.p
+              key="curiosity"
+              className="pointer-events-none absolute inset-x-0 top-[calc(50%+52px)] px-6 text-center font-serif text-[clamp(1.6rem,2.4vw,2rem)] leading-tight text-ink"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6, letterSpacing: '0.02em', transition: { duration: 1.1, ease: [0.4, 0, 0.2, 1] } }}
+              transition={{ duration: 1.1, ease: EASE }}
+            >
+              It starts with curiosity.
+            </motion.p>
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {introPlaying && (
+            <motion.button
+              key="skip"
+              type="button"
+              onClick={skipIntro}
+              className="absolute right-[calc(4vw+0.5rem)] bottom-[28px] px-2 py-2 text-[0.95rem] text-ink/70 transition-colors hover:text-ink focus-visible:text-ink"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { delay: 0.6, duration: 0.6 } }}
+              exit={{ opacity: 0, transition: { duration: 0.3 } }}
+            >
+              <span className="link-underline">Skip intro</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
 
-        {/* 2 · Genesis: the title around the name the bang just wrote */}
+        {/* Who this is: identity, then a line about me, then the way in, beneath the name the bang just wrote. */}
         <AnimatePresence>
           {hudOn && genesis && nameBox && (
             <motion.div
               key="genesis"
               className="pointer-events-none absolute inset-0"
-              exit={{ opacity: 0, y: -24, filter: 'blur(12px)', transition: { duration: 0.6, ease: EASE } }}
+              exit={{ opacity: 0, y: -24, transition: { duration: 0.5, ease: EASE } }}
             >
-              <motion.p
-                className="absolute inset-x-0 text-center font-hud text-[0.66rem] tracking-[0.34em] text-white/50 uppercase"
-                style={{ top: nameBox.top - 46 }}
-                initial={{ opacity: 0, letterSpacing: '0.9em' }}
-                animate={{ opacity: 1, letterSpacing: '0.34em' }}
-                transition={{ duration: 1.6, ease: EASE }}
-              >
-                Genesis · 001 <span className="text-white/25">—</span> t + 10<sup>−36</sup> s
-              </motion.p>
-              <div className="absolute inset-x-0 flex flex-col items-center px-6 text-center" style={{ top: nameBox.bottom + 14 }}>
-                <Stagger
-                  text="Sharma"
-                  className="chrome-text font-serif text-[clamp(1.7rem,3.4vw,3.2rem)] leading-none font-medium tracking-[0.42em] italic uppercase"
-                  delay={0.25}
-                  step={0.08}
-                />
+              <div className="absolute inset-x-0 flex flex-col items-center px-6 text-center" style={{ top: nameBox.bottom + 36 }}>
                 <motion.p
-                  className="mt-5 font-ui text-[clamp(0.95rem,1.3vw,1.15rem)] font-semibold tracking-tight text-white/80"
-                  initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ duration: 1, delay: 0.9, ease: EASE }}
-                >
-                  {profile.roles[0]} <span className="text-white/35">&</span> {profile.roles[1]}
-                </motion.p>
-                <motion.div
-                  className="mt-3 flex flex-wrap items-center justify-center gap-2 font-hud text-[0.64rem] tracking-[0.18em] text-white/55 uppercase"
+                  className="text-[clamp(1.45rem,2.7vw,2.4rem)] leading-tight tracking-[-0.02em] text-ink"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, delay: 1.1, ease: EASE }}
+                  transition={{ duration: 0.9, ease: EASE }}
                 >
-                  <span className="rounded-full border border-white/12 px-2.5 py-1">{profile.college}</span>
-                  <span className="rounded-full border border-white/12 px-2.5 py-1">31.39°N · 75.53°E</span>
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/12 px-2.5 py-1">
-                    <span className="size-1.5 animate-pulse rounded-full bg-[#7dffbf]" aria-hidden /> Online
-                  </span>
-                </motion.div>
+                  {profile.roles[0]} <span className="text-accent">&</span> {profile.roles[1]}
+                </motion.p>
+                {home ? (
+                  <>
+                    <motion.p
+                      className="mt-4 max-w-[32rem] text-[clamp(1rem,1.15vw,1.08rem)] leading-relaxed text-ink/75"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.9, delay: longIntro ? 0.3 : 0.12, ease: EASE }}
+                    >
+                      I build full-stack products and practical ML tools. {profile.year.replace(' ', '-')} B.Tech at {profile.college}, currently
+                      exploring {profile.currentlyExploring.toLowerCase().replace('ai', 'AI')}.
+                    </motion.p>
+                    <motion.div
+                      className="pointer-events-auto mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-4"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.9, delay: longIntro ? 0.6 : 0.24, ease: EASE }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => jumpTo(CORE_INDEX)}
+                        className="group inline-flex items-center gap-3 border border-ink/70 px-6 py-3 text-[1.02rem] tracking-[-0.01em] text-ink transition-colors duration-300 hover:border-ink hover:bg-ink hover:text-paper"
+                      >
+                        Explore my work
+                        <span aria-hidden className="transition-transform duration-300 group-hover:translate-y-0.5">
+                          ↓
+                        </span>
+                      </button>
+                      <button type="button" onClick={() => scrollTo('about')} className="py-3 text-[1rem] text-ink/75 transition-colors hover:text-ink">
+                        <span className="link-underline">About me</span>
+                      </button>
+                    </motion.div>
+                  </>
+                ) : (
+                  <motion.p
+                    className="mt-5 max-w-[30rem] text-[1rem] leading-relaxed text-ink/80"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.9, delay: 0.15, ease: EASE }}
+                  >
+                    A short history of curiosity, from the first light to the name. Scroll to travel.
+                  </motion.p>
+                )}
               </div>
             </motion.div>
           )}
@@ -326,10 +344,10 @@ export function CosmosHero() {
           {passage && (
             <motion.p
               key={passage}
-              className="pointer-events-none absolute inset-x-0 top-[150px] px-6 text-center font-serif text-[clamp(1.5rem,2.6vw,2.4rem)] leading-tight text-white/90 italic md:top-[104px]"
-              initial={{ opacity: 0, y: 12, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -10, filter: 'blur(8px)' }}
+              className="pointer-events-none absolute inset-x-0 top-[150px] px-6 text-center text-[clamp(1.2rem,2vw,1.75rem)] leading-tight font-light tracking-[-0.015em] text-ink/85 md:top-[118px]"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.7, ease: EASE }}
               aria-hidden
             >
@@ -338,9 +356,9 @@ export function CosmosHero() {
           )}
         </AnimatePresence>
 
-        {/* 3 · Era readout: which moment of history the particles are in */}
+        {/* Origins: which moment of history the particles are in */}
         <AnimatePresence>
-          {hudOn && (
+          {!home && hudOn && (
             <motion.div
               className="pointer-events-none absolute bottom-[88px] left-[calc(4vw+1.25rem)] max-w-[min(26rem,80vw)]"
               initial={{ opacity: 0, y: 20 }}
@@ -348,134 +366,105 @@ export function CosmosHero() {
               transition={{ duration: 0.8, ease: EASE }}
               aria-live="polite"
             >
-              <p className="font-hud text-[0.68rem] tracking-[0.22em] text-white/45 uppercase">
-                {String(Math.max(1, era)).padStart(2, '0')} / {String(NAME_INDEX).padStart(2, '0')} · The flow of civilisation
+              <p className="flex items-center gap-3 text-[0.95rem] text-muted">
+                <span className="text-accent tabular-nums">
+                  {Math.max(1, era)} of {NAME_INDEX}
+                </span>
+                <span className="h-px w-8 bg-line" aria-hidden />
+                The flow of civilisation
               </p>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={era}
-                  initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.45, ease: EASE }}
                 >
-                  <p className="mt-3 font-future text-[clamp(1.7rem,3.4vw,3.1rem)] leading-none font-semibold tracking-[-0.03em]">{current.year}</p>
-                  <p className="mt-3 font-ui text-lg font-bold tracking-tight">{current.title}</p>
-                  <p className="mt-1 font-ui text-[0.95rem] text-white/55">{current.caption}</p>
+                  <p className="mt-4 text-[clamp(1.8rem,3.2vw,2.9rem)] leading-none font-light tracking-[-0.03em] tabular-nums">{current.year}</p>
+                  <p className="mt-3 text-[1.05rem] font-medium tracking-[-0.01em]">{current.title}</p>
+                  <p className="mt-1 text-[0.95rem] text-muted">{current.caption}</p>
                 </motion.div>
               </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Telemetry, top left */}
-        {hudOn && (
-          <motion.div
-            className="pointer-events-none absolute top-[92px] left-[calc(4vw+1.25rem)]"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            <Telemetry era={era} particles={particles} visited={visited.size} hidden={flowOn || worldIdx >= 0} />
-          </motion.div>
-        )}
+        {/* The solar system of the work, and the index it resolves into. */}
+        <AnimatePresence>{home && coreOn && <SelectedWork key="index" onOpen={(slug) => scrollTo(`work-${slug}`)} />}</AnimatePresence>
 
-        {/* 4 · The work: the star and its five worlds */}
+        {/* Origins ends on the name: a way back to the portfolio. */}
         <AnimatePresence>
-          {coreOn && (
+          {!home && era === NAME_INDEX && (
             <motion.div
-              key="core"
-              className="pointer-events-none absolute inset-x-0 bottom-[150px] flex flex-col items-center px-6 text-center max-md:bottom-[170px]"
-              initial={{ opacity: 0, y: 18, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -14, filter: 'blur(10px)' }}
-              transition={{ duration: 0.8, ease: EASE }}
-            >
-              <p className="font-hud text-[0.64rem] tracking-[0.3em] text-[#a99bff] uppercase">Chapter II · The work</p>
-              <p className="mt-3 font-future text-[clamp(2rem,4.4vw,4rem)] leading-none font-semibold tracking-[-0.04em]">Five worlds,</p>
-              <p className="chrome-text mt-1 font-serif text-[clamp(1.6rem,3vw,2.6rem)] italic">built so far.</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* 5–6 · The current world: a handle to turn or enter it, and its panel */}
-        {activeWorld && world && !reduced && <WorldHandle key={activeWorld.project.slug} world={activeWorld} layout={world} engine={engine} />}
-        <div
-          className={
-            narrow
-              ? 'pointer-events-none absolute inset-x-[calc(4vw+1rem)] bottom-[110px]'
-              : 'pointer-events-none absolute top-1/2 right-[calc(4vw+2rem)] left-[54%] -translate-y-1/2'
-          }
-          style={narrow && world ? { top: world.y + world.r * 1.18 + 12 } : undefined}
-        >
-          <AnimatePresence mode="wait">
-            {activeWorld && <WorldPanel key={activeWorld.project.slug} world={activeWorld} index={worldIdx} total={WORLD_COUNT} narrow={narrow} />}
-          </AnimatePresence>
-        </div>
-
-        {/* 7 · Worldline mini-map */}
-        <AnimatePresence>
-          {inWork && (
-            <motion.div
-              key="worldline"
-              className="absolute inset-x-0 bottom-[14px] flex justify-center"
+              key="origins-end"
+              className="absolute inset-x-0 top-[61%] flex flex-wrap justify-center gap-x-9 gap-y-4 px-6"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.6, ease: EASE }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8, delay: 0.3, ease: EASE }}
             >
-              <Worldline worlds={worlds} current={worldIdx} visited={visited} onJump={(k) => jumpTo(WORLD_START + k)} />
+              <Link to="/#work" className="border-b border-accent/70 pb-1.5 text-[1.05rem] text-ink transition-colors hover:text-accent">
+                See the work →
+              </Link>
+              <Link to="/" className="border-b border-line pb-1.5 text-[1.05rem] text-ink/90 transition-colors hover:text-ink">
+                Back to the portfolio
+              </Link>
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* 8 · Section nodes at the end of each pathway */}
-        <nav aria-label="Sections" className={flowOn ? '' : 'pointer-events-none'} aria-hidden={!flowOn}>
-          {nodes.map((p, k) => {
-            const box = SECTIONS[k]
-            if (!box) return null
-            return (
-              <motion.button
-                key={box.id}
-                type="button"
-                tabIndex={flowOn ? 0 : -1}
-                onClick={() => scrollTo(box.id)}
-                onPointerEnter={() => engine.current && (engine.current.highlight = k)}
-                onPointerLeave={() => engine.current && (engine.current.highlight = -1)}
-                onFocus={() => engine.current && (engine.current.highlight = k)}
-                onBlur={() => engine.current && (engine.current.highlight = -1)}
-                className="group absolute flex -translate-x-1/2 flex-col items-center text-center outline-none"
-                style={{ left: p.x, top: p.y - 7 }}
-                initial={false}
-                animate={flowOn ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0, y: 16, filter: 'blur(8px)' }}
-                transition={{ duration: 0.7, delay: flowOn ? 0.08 * k : 0, ease: EASE }}
-              >
-                <span className="relative block size-3.5 rounded-full bg-white shadow-[0_0_18px_6px_rgb(138_230_255/0.55)] transition-transform duration-300 group-hover:scale-150 group-focus-visible:scale-150" aria-hidden />
-                <span
-                  // A darker fill than plain glass, so the pathways behind a card don't show through its text.
-                  style={{ background: 'linear-gradient(135deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02)), rgb(9 10 14 / 0.84)' }}
-                  className="glass mt-3 flex w-[min(11.5rem,40vw)] flex-col items-start rounded-2xl px-3.5 py-2.5 text-left transition-[transform,border-color] duration-300 group-hover:-translate-y-1 group-hover:border-white/30 group-focus-visible:border-white/60"
-                >
-                  <span className="font-hud text-[0.62rem] tracking-[0.2em] text-[#8ae6ff]">{String(k + 1).padStart(2, '0')}</span>
-                  <span className="mt-0.5 font-ui text-[0.95rem] leading-tight font-bold tracking-tight text-white">{box.label.join(' ')}</span>
-                  <span className="mt-1 hidden font-ui text-[0.72rem] leading-snug text-white/50 md:block">{box.caption}</span>
-                </span>
-              </motion.button>
-            )
-          })}
-        </nav>
-
-        {/* Scroll cue, until the first scroll */}
-        {hudOn && (
-          <motion.p
-            className="pointer-events-none absolute inset-x-0 bottom-[22px] text-center font-hud text-[0.64rem] tracking-[0.3em] text-white/45 uppercase"
-            style={{ opacity: cueOpacity }}
-            aria-hidden
-          >
-            Scroll · 13.8 billion years, then five worlds
-          </motion.p>
-        )}
       </div>
     </section>
+  )
+}
+
+/**
+ * "Selected work": the index the solar system resolves into. Left of the star on wide screens, beneath it on tall
+ * ones. Each entry goes straight to that project's showcase further down the page.
+ */
+function SelectedWork({ onOpen }: { onOpen: (slug: string) => void }) {
+  return (
+    <motion.div
+      className="absolute inset-x-[calc(4vw+0.5rem)] top-[47%] md:top-1/2 md:right-auto md:w-[min(46vw,36rem)] md:-translate-y-1/2"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: 0.3 } }}
+      transition={{ duration: 0.5 }}
+    >
+      <motion.h2
+        className="font-serif text-[clamp(2rem,3.6vw,3.2rem)] leading-none tracking-[-0.015em] text-ink"
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: EASE }}
+      >
+        Selected work
+      </motion.h2>
+      <ol className="mt-6 border-t border-line md:mt-8">
+        {worlds.map((w, k) => (
+          <motion.li
+            key={w.project.slug}
+            className="border-b border-line"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.12 + k * 0.06, ease: EASE }}
+          >
+            <button type="button" onClick={() => onOpen(w.project.slug)} className="group grid w-full grid-cols-[1fr_auto] items-baseline gap-x-6 py-3 text-left md:py-4">
+              <span>
+                <span className="block text-[clamp(1.1rem,1.5vw,1.35rem)] font-medium tracking-[-0.015em] text-ink transition-colors group-hover:text-accent group-focus-visible:text-accent">
+                  {w.project.title.replace(' Simulator', '')}
+                </span>
+                <span className="mt-0.5 block text-[0.95rem] leading-snug text-ink/70 max-md:hidden">{w.project.kicker}</span>
+              </span>
+              <span className="text-[0.95rem] text-muted tabular-nums">
+                {w.project.period.replace(/^[A-Za-z]+ /, '')}{' '}
+                <span aria-hidden className="inline-block transition-transform duration-300 group-hover:translate-x-0.5">
+                  →
+                </span>
+              </span>
+            </button>
+          </motion.li>
+        ))}
+      </ol>
+    </motion.div>
   )
 }

@@ -1,21 +1,19 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { About } from '../../components/About/About'
-import { Astronaut } from '../../components/Astronaut/Astronaut'
-import { BeyondCode } from '../../components/BeyondCode/BeyondCode'
 import { Contact } from '../../components/Contact/Contact'
-import { CosmosHero } from '../../components/Cosmos/CosmosHero'
-import { WorkIndex } from '../../components/Cosmos/WorkIndex'
-import { Journey } from '../../components/Journey/Journey'
+import { Journal } from '../../components/Journal/Journal'
+import { Lab } from '../../components/Lab/Lab'
+import { Masthead } from '../../components/Masthead/Masthead'
+import { Personal } from '../../components/Personal/Personal'
+import { MoreProjects } from '../../components/Projects/MoreProjects'
+import { WorkEntries } from '../../components/Work/WorkEntries'
 import { Workspace } from '../../components/Workspace/Workspace'
-
-const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Home() {
   const { hash } = useLocation()
 
   useEffect(() => {
-    document.title = 'Hridya Sharma — Software Developer & AI/ML Explorer · NIT Jalandhar'
+    document.title = 'Hridya Sharma — engineering, machine learning and research notes · NIT Jalandhar'
   }, [])
 
   // Arriving from another route with /#section: wait a frame for layout, then jump.
@@ -28,15 +26,17 @@ export default function Home() {
 
   return (
     <>
-      {/* The cosmos hero, with the projects inside it as five worlds. Earlier prototypes stay in the repo for comparison:
-          components/Hero (claw machine), components/Vault (ancient vault), components/Projects (the old section). */}
-      <CosmosHero />
-      <Astronaut />
-      <WorkIndex visible={reducedMotion} />
-      <About />
+      <Masthead />
+      <WorkEntries />
+      <section aria-label="More projects" className="bg-paper pb-12">
+        <div className="container-x">
+          <MoreProjects flush />
+        </div>
+      </section>
+      <Lab />
+      <Journal />
+      <Personal />
       <Workspace />
-      <BeyondCode />
-      <Journey />
       <Contact />
     </>
   )
