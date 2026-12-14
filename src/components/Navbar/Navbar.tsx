@@ -122,9 +122,14 @@ export function Navbar() {
                 href={profile.resume}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[0.95rem] text-ink/90 transition-colors duration-300 hover:text-ink"
+                className={cn(
+                  'text-[0.95rem] transition-colors duration-300',
+                  forest
+                    ? 'rounded-full bg-mustard px-4 py-1.5 font-medium text-ink-deep shadow-[3px_3px_0_var(--color-ink-deep)] hover:bg-cream'
+                    : 'text-ink/90 hover:text-ink',
+                )}
               >
-                <span className="link-underline">Resume</span>
+                <span className={forest ? undefined : 'link-underline'}>Resume</span>
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
               <button

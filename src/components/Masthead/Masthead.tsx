@@ -8,6 +8,9 @@ import {
   type MotionValue,
   type TargetAndTransition,
 } from 'framer-motion'
+import { useGSAP } from '@gsap/react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { profile } from '../../data/profile'
@@ -28,6 +31,8 @@ const SPRING = { type: 'spring', stiffness: 190, damping: 28, mass: 0.9 } as con
 const PORTRAIT_ALT = `${profile.name} leaning on a boulder by a mountain river, smiling, in a yellow dress`
 /** The print is cropped in on the figure; the enlarged view shows the whole photograph. */
 const CROP = { scale: 1.75, originX: 0.61, originY: 0.63 }
+
+gsap.registerPlugin(useGSAP, ScrollTrigger)
 
 type Pointer = { x: MotionValue<number>; y: MotionValue<number> }
 
@@ -206,14 +211,14 @@ function Name() {
           aria-hidden
           className={
             i === 0
-              ? 'block overflow-hidden pr-[0.08em] pb-[0.07em]'
+              ? '-mb-[0.23em] block overflow-hidden pr-[0.08em] pb-[0.3em]'
               : // Narrow screens: drops below the print. Wider: steps in and crosses its left edge.
                 'mt-[calc(var(--u)*46)] block overflow-hidden pr-[0.08em] pb-[0.07em] pl-[calc(var(--u)*4)] lg:mt-[-0.07em] lg:pl-[calc(var(--u)*10)]'
           }
         >
           <motion.span
             className="block"
-            initial={reduce ? false : { y: '108%', rotate: 3 }}
+            initial={reduce ? false : { y: '140%', rotate: 3 }}
             animate={{ y: '0%', rotate: 0 }}
             transition={{ duration: 1.15, delay: 0.12 + i * 0.13, ease: EASE }}
             style={{ originX: 0, originY: 1 }}
@@ -223,6 +228,28 @@ function Name() {
         </span>
       ))}
     </h1>
+  )
+}
+
+/**
+ * The first name again, in outline, stacked under itself and running behind the print: the cover's depth layer.
+ * Each row sits in its own mask so GSAP can lift it in, and drifts sideways at its own speed as the cover scrolls away.
+ */
+function Echo() {
+  const [first] = profile.name.split(' ')
+  return (
+    <div
+      aria-hidden
+      className="masthead-display masthead-outline pointer-events-none absolute top-[calc(var(--u)*27)] left-0 z-10 text-[calc(var(--u)*22)] whitespace-nowrap select-none lg:top-[calc(var(--u)*15)] lg:left-[calc(var(--u)*57)] lg:text-[min(calc(var(--u)*14.5),21svh)]"
+    >
+      {[0, 1, 2].map((i) => (
+        <div key={i} className={`echo-row ${i === 2 ? 'hidden lg:block' : ''}`}>
+          <div className="-mb-[0.24em] overflow-hidden pb-[0.3em]">
+            <div className="echo-line">{first}</div>
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -240,10 +267,66 @@ export function Masthead() {
     setOpen(false)
   }, [])
   const anim = (from: TargetAndTransition) => (reduce ? false : from)
+  const root = useRef<HTMLElement>(null)
+  const disc = useRef<HTMLDivElement>(null)
+
+  // GSAP drives the cover's new layers: the ink block, the outlined echo, the small stars, the scroll drift and
+  // the magnetic scroll disc. Everything is skipped for reduced motion, so the static cover is the final state.
+  useGSAP(
+    (_, contextSafe) => {
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap
+          .timeline({ delay: 0.5, defaults: { ease: 'expo.out' } })
+          .from('.ink-block', { scaleY: 0, transformOrigin: '50% 100%', duration: 1.1 })
+          .from('.echo-line', { yPercent: 140, duration: 1.1, stagger: 0.12 }, '<0.2')
+          .from('.mini-star', { scale: 0, rotate: -120, duration: 0.8, ease: 'back.out(2.4)', stagger: 0.14 }, '-=0.6')
+
+        // As the cover scrolls away, each echo row slides left a little further than the one above it.
+        gsap.utils.toArray<HTMLElement>('.echo-row').forEach((row, i) => {
+          gsap.to(row, {
+            xPercent: -(6 + i * 6),
+            ease: 'none',
+            scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.6 },
+          })
+        })
+      })
+
+      // The scroll disc leans toward a nearby cursor and springs back when it leaves.
+      mm.add('(pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+        const el = disc.current
+        if (!el || !contextSafe) return
+        const toX = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3.out' })
+        const toY = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3.out' })
+        const onMove = contextSafe((e: PointerEvent) => {
+          const r = el.getBoundingClientRect()
+          const dx = e.clientX - (r.left + r.width / 2)
+          const dy = e.clientY - (r.top + r.height / 2)
+          const near = Math.hypot(dx, dy) < 150
+          toX(near ? dx * 0.35 : 0)
+          toY(near ? dy * 0.35 : 0)
+        })
+        window.addEventListener('pointermove', onMove, { passive: true })
+        return () => window.removeEventListener('pointermove', onMove)
+      })
+      return () => mm.revert()
+    },
+    { scope: root },
+  )
 
   return (
-    <section id="home" aria-label="Introduction" className="masthead-grain relative isolate z-10 bg-forest pt-[4.5rem] text-cream [overflow-x:clip]">
-      <div className="container-x relative flex min-h-[calc(100svh-4.5rem)] flex-col [--u:min(1vw,14.4px)]">
+    <section
+      ref={root}
+      id="home"
+      aria-label="Introduction"
+      className="masthead-grain relative isolate z-10 bg-forest pt-[4.5rem] text-cream [--u:min(1vw,14.4px)] [overflow-x:clip]"
+    >
+      {/* Ink cutout behind the lower part of the print, running off the right edge (wide screens). */}
+      <div
+        aria-hidden
+        className="ink-block absolute top-[calc(4.5rem+var(--u)*32)] right-0 bottom-0 left-[calc((100%-min(100%,82rem))/2+clamp(1.25rem,4vw,3rem)+var(--u)*46)] hidden bg-ink-deep lg:block"
+      />
+      <div className="container-x relative flex min-h-[calc(100svh-4.5rem)] flex-col">
         <div className="relative flex-1 pt-[calc(var(--u)*9)] pb-[calc(var(--u)*12)] lg:pt-[calc(var(--u)*3)] lg:pb-[calc(var(--u)*4)]">
           {/* The print: outlined monogram behind, terracotta backing, the photograph, a star pinned to its corner. */}
           <div
@@ -251,17 +334,11 @@ export function Masthead() {
             onPointerEnter={() => setHover(true)}
             onPointerLeave={() => setHover(false)}
           >
-            <Drift p={p} depth={-18} className="pointer-events-none absolute bottom-[calc(var(--u)*13)] -left-[calc(var(--u)*33)] -z-10 lg:bottom-[calc(var(--u)*-10)] lg:-left-[calc(var(--u)*4)]">
-              <motion.span
-                aria-hidden
-                className="masthead-display masthead-outline block text-[calc(var(--u)*50)] leading-[0.75] lg:text-[calc(var(--u)*40)]"
-                initial={anim({ opacity: 0, x: 40 })}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 1.6, delay: 0.5, ease: EASE }}
-              >
-                {profile.initials}
-              </motion.span>
-            </Drift>
+            {/* Narrow screens: the ink cutout is a slab behind the foot of the print. */}
+            <div
+              aria-hidden
+              className="ink-block pointer-events-none absolute top-[66%] -right-[calc(var(--u)*8)] -left-[calc(var(--u)*20)] h-[calc(var(--u)*30)] bg-ink-deep lg:hidden"
+            />
 
             <Drift p={p} depth={9} className="pointer-events-none absolute inset-0">
               <motion.div
@@ -314,6 +391,12 @@ export function Masthead() {
                 <Star className="w-full" />
               </motion.div>
             </Drift>
+            <Drift p={p} depth={14} className="pointer-events-none absolute top-[calc(var(--u)*5)] -right-[calc(var(--u)*7.5)] z-10 w-[calc(var(--u)*6)] lg:top-[calc(var(--u)*4)] lg:-right-[calc(var(--u)*5.5)] lg:w-[calc(var(--u)*3.6)]">
+              <Star className="mini-star w-full text-mustard" />
+            </Drift>
+            <Drift p={p} depth={-12} className="pointer-events-none absolute -bottom-[calc(var(--u)*5)] right-[calc(var(--u)*6)] z-10 w-[calc(var(--u)*7)] lg:-bottom-[calc(var(--u)*3.5)] lg:right-[calc(var(--u)*-1.5)] lg:w-[calc(var(--u)*4.5)]">
+              <Star className="mini-star w-full text-mustard" />
+            </Drift>
 
             {/* The pixel cursor points at the print: the one thing on the cover you can pick up. */}
             <motion.div
@@ -327,6 +410,7 @@ export function Masthead() {
             </motion.div>
           </div>
 
+          <Echo />
           <Name />
 
           {/* The statement and the way in. */}
@@ -415,11 +499,12 @@ export function Masthead() {
           </div>
         </div>
 
+        <div ref={disc} className="absolute right-[clamp(1.25rem,4vw,3rem)] bottom-0 z-40 translate-y-1/2">
         <motion.button
           type="button"
           onClick={() => scrollTo('work')}
           aria-label="Scroll to selected work"
-          className="group absolute right-[clamp(1.25rem,4vw,3rem)] bottom-0 z-40 grid size-[4.25rem] translate-y-1/2 place-items-center rounded-full bg-mustard text-ink-deep shadow-[0_0_0_5px_var(--color-forest),0_0_0_6px_rgb(241_233_216/0.45)] focus-visible:outline-cream lg:size-[4.75rem]"
+          className="group relative grid size-[4.25rem] place-items-center rounded-full bg-mustard text-ink-deep shadow-[0_0_0_5px_var(--color-forest),0_0_0_6px_rgb(241_233_216/0.45)] focus-visible:outline-cream lg:size-[4.75rem]"
           initial={anim({ scale: 0, rotate: -90 })}
           animate={{ scale: 1, rotate: 0 }}
           whileHover={{ scale: 1.06 }}
@@ -430,6 +515,7 @@ export function Masthead() {
             <path d="M12 2v34M3 27l9 10 9-10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </motion.button>
+        </div>
       </div>
 
       {createPortal(<AnimatePresence>{open && <PortraitViewer key="viewer" onClose={closeViewer} />}</AnimatePresence>, document.body)}
