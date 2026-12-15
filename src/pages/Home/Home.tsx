@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Contact } from '../../components/Contact/Contact'
 import { Journal } from '../../components/Journal/Journal'
 import { Lab } from '../../components/Lab/Lab'
 import { Masthead } from '../../components/Masthead/Masthead'
+import { shouldPlaySwitchIntro, SwitchIntro } from '../../components/Masthead/SwitchIntro'
 import { Personal } from '../../components/Personal/Personal'
 import { MoreProjects } from '../../components/Projects/MoreProjects'
 import { WorkEntries } from '../../components/Work/WorkEntries'
@@ -11,6 +12,10 @@ import { Workspace } from '../../components/Workspace/Workspace'
 
 export default function Home() {
   const { hash } = useLocation()
+  // The switch intro covers the hero on a first visit; the hero remounts underneath when it ends so its own
+  // entrance plays out of the intro's forest instead of finishing unseen behind it.
+  const [intro, setIntro] = useState(shouldPlaySwitchIntro)
+  const endIntro = useCallback(() => setIntro(false), [])
 
   useEffect(() => {
     document.title = 'Hridya Sharma — engineering, machine learning and research notes · NIT Jalandhar'
@@ -26,7 +31,8 @@ export default function Home() {
 
   return (
     <>
-      <Masthead />
+      {intro && <SwitchIntro onDone={endIntro} />}
+      <Masthead key={intro ? 'behind-intro' : 'live'} />
       <WorkEntries />
       <section aria-label="More projects" className="bg-paper pb-12">
         <div className="container-x">

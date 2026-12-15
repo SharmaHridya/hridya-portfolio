@@ -199,6 +199,12 @@ export function scrollToElement(el: HTMLElement) {
   else el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
 
+/** Jumps straight to a section with no glide (used while the blinds cover the screen). */
+export function jumpToElement(el: HTMLElement) {
+  if (lenis) lenis.scrollTo(el, { offset: el.id === 'home' ? 0 : HEADER_OFFSET, immediate: true, force: true })
+  else el.scrollIntoView({ behavior: 'auto' })
+}
+
 export function scrollToY(y: number) {
   if (lenis) lenis.scrollTo(y, { duration: 1.6 })
   else window.scrollTo({ top: y, behavior: reducedMotion() ? 'auto' : 'smooth' })

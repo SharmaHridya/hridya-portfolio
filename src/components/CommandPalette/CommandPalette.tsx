@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, AtSign, BookOpen, Briefcase, CornerDownLeft, FileText, Home, Layers, MessageCircle, Search, User } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useTransitionNavigate } from '../PageTransition/Blinds'
 import { easeOutExpo } from '../../animations/variants'
 import { profile } from '../../data/profile'
 import { projects } from '../../data/projects'
@@ -37,7 +37,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
 
 function Palette({ onClose }: { onClose: () => void }) {
   const scrollTo = useScrollTo()
-  const navigate = useNavigate()
+  const navigate = useTransitionNavigate()
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const input = useRef<HTMLInputElement>(null)

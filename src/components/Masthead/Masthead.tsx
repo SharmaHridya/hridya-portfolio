@@ -1,7 +1,7 @@
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
+  useScroll,
   useReducedMotion,
   useSpring,
   useTransform,
@@ -11,8 +11,7 @@ import {
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { profile } from '../../data/profile'
 import { projects } from '../../data/projects'
 import { useScrollTo } from '../../hooks/useScrollTo'
@@ -21,7 +20,7 @@ import { useScrollTo } from '../../hooks/useScrollTo'
  * The home masthead, set like a magazine cover on a solid forest block: the name in an oversized high-contrast
  * serif crossing a tilted photographic print on a terracotta backing, an outlined monogram behind it for depth,
  * one statement, and the way into the work. A few hand-made marks (a four-point star, a drawn arrow, a pixel
- * cursor) each sit where they point at something. The portrait opens into a full view and closes back into place.
+ * cursor) each sit where they point at something. The portrait tilts toward the cursor and widens as you scroll.
  *
  * Layout is measured in `--u` (1vw, frozen at 1440px) so the composition scales as one piece.
  */
@@ -29,7 +28,7 @@ import { useScrollTo } from '../../hooks/useScrollTo'
 const EASE = [0.16, 1, 0.3, 1] as const
 const SPRING = { type: 'spring', stiffness: 190, damping: 28, mass: 0.9 } as const
 const PORTRAIT_ALT = `${profile.name} leaning on a boulder by a mountain river, smiling, in a yellow dress`
-/** The print is cropped in on the figure; the enlarged view shows the whole photograph. */
+/** The print is cropped in on the figure. */
 const CROP = { scale: 1.75, originX: 0.61, originY: 0.63 }
 
 gsap.registerPlugin(useGSAP, ScrollTrigger)
@@ -110,91 +109,24 @@ function PixelCursor({ className }: { className?: string }) {
   )
 }
 
-/** The cropped print in the masthead and the full photograph in the viewer: one image, zoomed differently. */
-function PortraitImage({ open, revealed }: { open: boolean; revealed: boolean }) {
+/** The masthead print: the photograph cropped in on the figure, settling from a closer crop on load. */
+function PortraitImage() {
   return (
     <motion.img
       src={profile.photo ?? ''}
-      alt={open ? PORTRAIT_ALT : ''}
+      alt={PORTRAIT_ALT}
       width={1250}
       height={1666}
       decoding="async"
-      // The masthead print is the largest thing in the first view.
-      fetchPriority={open ? undefined : 'high'}
+      // The largest thing in the first view.
+      fetchPriority="high"
       draggable={false}
       className="absolute inset-0 h-full w-full object-cover select-none"
       style={{ originX: CROP.originX, originY: CROP.originY }}
-      initial={open ? { scale: CROP.scale } : revealed ? false : { scale: CROP.scale * 1.18 }}
-      animate={{ scale: open ? 1 : CROP.scale }}
-      exit={{ scale: CROP.scale }}
-      transition={open ? SPRING : { duration: revealed ? 0.6 : 1.6, ease: EASE }}
+      initial={{ scale: CROP.scale * 1.18 }}
+      animate={{ scale: CROP.scale }}
+      transition={{ duration: 1.6, ease: EASE }}
     />
-  )
-}
-
-/** The enlarged photograph: a solid ink room, the print lifted into it. Escape or a click anywhere puts it back. */
-function PortraitViewer({ onClose }: { onClose: () => void }) {
-  const close = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null
-    const { overflow } = document.body.style
-    document.body.style.overflow = 'hidden'
-    close.current?.focus({ preventScroll: true })
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      // The close button is the only control: keep focus on it.
-      if (e.key === 'Tab') {
-        e.preventDefault()
-        close.current?.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
-      opener?.focus({ preventScroll: true })
-    }
-  }, [onClose])
-
-  return (
-    <motion.div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Photograph of ${profile.name}`}
-      className="fixed inset-0 z-[80] flex cursor-zoom-out items-center justify-center p-[4vmin]"
-      onClick={onClose}
-    >
-      <motion.div
-        className="absolute inset-0 bg-ink-deep/92"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.35 }}
-      />
-      <motion.div
-        layoutId="masthead-portrait"
-        className="relative aspect-[3/4] w-[min(100%,calc((100svh-8vmin)*0.75))] overflow-hidden bg-terracotta"
-        style={{ rotate: 0 }}
-        transition={SPRING}
-      >
-        <PortraitImage open revealed />
-      </motion.div>
-      <motion.button
-        ref={close}
-        type="button"
-        onClick={onClose}
-        aria-label="Close photograph"
-        className="absolute top-[4vmin] right-[4vmin] grid size-12 place-items-center rounded-full bg-mustard text-ink-deep focus-visible:outline-cream"
-        initial={{ opacity: 0, scale: 0.6 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.6 }}
-        transition={{ ...SPRING, delay: 0.1 }}
-      >
-        <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-          <path d="M5 5 19 19M19 5 5 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </motion.button>
-    </motion.div>
   )
 }
 
@@ -257,18 +189,33 @@ export function Masthead() {
   const scrollTo = useScrollTo()
   const reduce = useReducedMotion()
   const p = usePointer()
-  const [open, setOpen] = useState(false)
   const [hover, setHover] = useState(false)
   const [revealed, setRevealed] = useState(false)
-  // The print remounts when the viewer closes, so focus is handed back to the new element.
-  const refocus = useRef(false)
-  const closeViewer = useCallback(() => {
-    refocus.current = true
-    setOpen(false)
-  }, [])
   const anim = (from: TargetAndTransition) => (reduce ? false : from)
   const root = useRef<HTMLElement>(null)
   const disc = useRef<HTMLDivElement>(null)
+
+  // Tilt (after Motion's "Tilt card" example): the print leans toward the cursor in 3D on a spring, like a
+  // photograph lifted off the page. Fine pointers only; flat for reduced motion.
+  const tiltX = useMotionValue(0)
+  const tiltY = useMotionValue(0)
+  const rotateX = useSpring(tiltX, { stiffness: 220, damping: 18, mass: 0.5 })
+  const rotateY = useSpring(tiltY, { stiffness: 220, damping: 18, mass: 0.5 })
+  const tilt = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduce || e.pointerType !== 'mouse') return
+    const r = e.currentTarget.getBoundingClientRect()
+    tiltY.set(((e.clientX - r.left) / r.width - 0.5) * 16)
+    tiltX.set(-((e.clientY - r.top) / r.height - 0.5) * 16)
+  }
+  const untilt = () => {
+    tiltX.set(0)
+    tiltY.set(0)
+  }
+
+  // Scroll zoom (after Motion's "Scroll image reveal" and "Scroll zoom hero" examples): as the cover scrolls
+  // away, the crop eases out and the river and mountains around the figure come into the frame.
+  const { scrollYProgress } = useScroll({ target: root, offset: ['start start', 'end start'] })
+  const widen = useTransform(scrollYProgress, [0, 0.45], [1, 0.68])
 
   // GSAP drives the cover's new layers: the ink block, the outlined echo, the small stars, the scroll drift and
   // the magnetic scroll disc. Everything is skipped for reduced motion, so the static cover is the final state.
@@ -332,7 +279,11 @@ export function Masthead() {
           <div
             className="absolute top-[calc(var(--u)*16)] right-[calc(var(--u)*-1)] z-20 aspect-[3/4] w-[calc(var(--u)*52)] lg:top-[calc(var(--u)*2)] lg:right-auto lg:left-[calc(var(--u)*50)] lg:w-[calc(var(--u)*29)]"
             onPointerEnter={() => setHover(true)}
-            onPointerLeave={() => setHover(false)}
+            onPointerMove={tilt}
+            onPointerLeave={() => {
+              setHover(false)
+              untilt()
+            }}
           >
             {/* Narrow screens: the ink cutout is a slab behind the foot of the print. */}
             <div
@@ -351,30 +302,19 @@ export function Masthead() {
             </Drift>
 
             <Drift p={p} depth={5} className="absolute inset-0">
-              {!open && (
-                <motion.button
-                  ref={(el) => {
-                    if (el && refocus.current) {
-                      refocus.current = false
-                      el.focus({ preventScroll: true })
-                    }
-                  }}
-                  type="button"
-                  layoutId="masthead-portrait"
-                  onClick={() => setOpen(true)}
-                  aria-haspopup="dialog"
-                  aria-label={`Enlarge photograph: ${PORTRAIT_ALT}`}
-                  className="absolute inset-0 cursor-zoom-in overflow-hidden bg-terracotta outline-offset-4 focus-visible:outline-2 focus-visible:outline-mustard"
-                  style={{ rotate: -2.5 }}
-                  initial={revealed || reduce ? false : { clipPath: 'inset(100% 0% 0% 0%)' }}
-                  animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-                  transition={{ ...SPRING, clipPath: { duration: 1.25, delay: 0.3, ease: EASE } }}
-                  onAnimationComplete={() => setRevealed(true)}
-                  whileTap={{ scale: 0.985 }}
-                >
-                  <PortraitImage open={false} revealed={revealed} />
-                </motion.button>
-              )}
+              <motion.figure
+                className="absolute inset-0 m-0 overflow-hidden bg-terracotta"
+                style={{ rotate: -2.5, rotateX, rotateY, transformPerspective: 900 }}
+                initial={reduce ? false : { clipPath: 'inset(100% 0% 0% 0%)' }}
+                animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+                transition={{ ...SPRING, clipPath: { duration: 1.25, delay: 0.3, ease: EASE } }}
+                onAnimationComplete={() => setRevealed(true)}
+                whileHover={{ scale: 1.015 }}
+              >
+                <motion.div className="absolute inset-0" style={{ scale: reduce ? 1 : widen, originX: CROP.originX, originY: CROP.originY }}>
+                  <PortraitImage />
+                </motion.div>
+              </motion.figure>
             </Drift>
 
             <Drift
@@ -398,7 +338,7 @@ export function Masthead() {
               <Star className="mini-star w-full text-mustard" />
             </Drift>
 
-            {/* The pixel cursor points at the print: the one thing on the cover you can pick up. */}
+            {/* The pixel cursor points at the print. */}
             <motion.div
               aria-hidden
               className="pointer-events-none absolute bottom-[calc(var(--u)*4)] left-[calc(var(--u)*-3)] z-10 hidden w-[calc(var(--u)*3.2)] lg:block"
@@ -517,8 +457,6 @@ export function Masthead() {
         </motion.button>
         </div>
       </div>
-
-      {createPortal(<AnimatePresence>{open && <PortraitViewer key="viewer" onClose={closeViewer} />}</AnimatePresence>, document.body)}
     </section>
   )
 }
