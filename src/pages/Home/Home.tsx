@@ -7,7 +7,7 @@ import { Masthead } from '../../components/Masthead/Masthead'
 import { shouldPlaySwitchIntro, SwitchIntro } from '../../components/Masthead/SwitchIntro'
 import { Personal } from '../../components/Personal/Personal'
 import { MoreProjects } from '../../components/Projects/MoreProjects'
-import { WorkEntries } from '../../components/Work/WorkEntries'
+import { SelectedWorks } from '../../components/Work/SelectedWorks'
 import { Workspace } from '../../components/Workspace/Workspace'
 
 export default function Home() {
@@ -33,7 +33,7 @@ export default function Home() {
     <>
       {intro && <SwitchIntro onDone={endIntro} />}
       <Masthead key={intro ? 'behind-intro' : 'live'} />
-      <WorkEntries />
+      <SelectedWorks />
       <section aria-label="More projects" className="bg-paper pb-12">
         <div className="container-x">
           <MoreProjects flush />

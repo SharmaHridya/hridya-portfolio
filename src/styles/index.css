@@ -54,6 +54,12 @@
   --color-mustard: #eeb23e;
   --color-terracotta: #ba7146;
   --color-ink-deep: #191b17;
+  /* Selected works: a warmer retro-editorial palette of its own. */
+  --color-ivory: #f2ebdd;
+  --color-pine: #304833;
+  --color-marigold: #ffb619;
+  --color-ember: #f45f36;
+  --color-soot: #171810;
   --font-editorial: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
 }
 
@@ -398,6 +404,49 @@ html.lenis body {
 /* A solid ink offset under type that crosses the photograph: a misregistered print, not a glow. */
 .masthead-ink-shadow {
   text-shadow: 0.035em 0.035em 0 var(--color-ink-deep);
+}
+
+/* ── Selected works palette ───────────────────────────────────────────────────
+   The section's colours are registered custom properties, so when scrolling switches its tone (ivory ↔ pine) they
+   cross-fade instead of snapping: background, type, and the two stacked panels behind each cover. */
+@property --sw-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f2ebdd;
+}
+@property --sw-fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #304833;
+}
+@property --sw-panel-a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #304833;
+}
+@property --sw-panel-b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffb619;
+}
+.works {
+  --sw-bg: var(--color-ivory);
+  --sw-fg: var(--color-pine);
+  --sw-panel-a: var(--color-pine);
+  --sw-panel-b: var(--color-marigold);
+  background-color: var(--sw-bg);
+  color: var(--sw-fg);
+  transition:
+    --sw-bg 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+    --sw-fg 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+    --sw-panel-a 0.9s cubic-bezier(0.65, 0, 0.35, 1),
+    --sw-panel-b 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.works[data-tone='pine'] {
+  --sw-bg: var(--color-pine);
+  --sw-fg: var(--color-ivory);
+  --sw-panel-a: var(--color-ivory);
+  --sw-panel-b: var(--color-marigold);
 }
 
 /* ── Pixel cursor ─────────────────────────────────────────────────────────────

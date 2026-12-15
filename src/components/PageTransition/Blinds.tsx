@@ -10,6 +10,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
  * Same-page section jumps (the navbar on the home page, the hero CTA) use `cover()`: the blinds close, the page
  * jumps to the section underneath, and they open on it.
  *
+ * Links marked `data-transition="expand"` (Selected works → case study) open with the project's cover instead: a
+ * copy of it grows from where it sits to fill the screen, the case study loads behind it, and it fades away.
+ *
  * Every internal link that leads to another page goes through it, and so do the programmatic navigations that
  * use `useTransitionNavigate()`. Links within the same page, external links, files, modified clicks and the
  * browser's back/forward buttons are left alone. Reduced motion skips the blinds entirely.
@@ -64,6 +67,17 @@ async function routeReady() {
   await wait(120)
 }
 
+/** The cover artwork a link should expand from: its own, else the one for that project that is on screen. */
+function coverFor(a: HTMLElement, slug: string): HTMLElement | null {
+  const own = a.querySelector<HTMLElement>('[data-cover]')
+  if (own) return own
+  const onScreen = [...document.querySelectorAll<HTMLElement>(`[data-cover="${CSS.escape(slug)}"]`)].find((el) => {
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight
+  })
+  return onScreen ?? null
+}
+
 export function BlindsTransition({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -106,6 +120,40 @@ export function BlindsTransition({ children }: { children: ReactNode }) {
     [navigate, reduce, run],
   )
 
+  /** Grow a copy of `from` to fill the viewport, change route behind it, then fade it out. */
+  const expand = useCallback(
+    async (from: HTMLElement, to: string) => {
+      if (busy.current) return
+      busy.current = true
+      const r = from.getBoundingClientRect()
+      const ghost = from.cloneNode(true) as HTMLElement
+      ghost.removeAttribute('data-cover')
+      ghost.setAttribute('aria-hidden', 'true')
+      ghost.inert = true
+      Object.assign(ghost.style, {
+        position: 'fixed',
+        left: `${r.left}px`,
+        top: `${r.top}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
+        margin: '0',
+        maxWidth: 'none',
+        aspectRatio: 'auto',
+        transform: 'none',
+        zIndex: '100',
+        pointerEvents: 'none',
+      })
+      document.body.appendChild(ghost)
+      await animate(ghost, { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight }, { duration: 0.8, ease: [0.76, 0, 0.24, 1] })
+      navigate(to)
+      await routeReady()
+      await animate(ghost, { opacity: 0 }, { duration: 0.5, ease: [0.16, 1, 0.3, 1] })
+      ghost.remove()
+      busy.current = false
+    },
+    [navigate],
+  )
+
   const cover = useCallback<Cover>(
     (swap) =>
       void run(async () => {
@@ -128,11 +176,16 @@ export function BlindsTransition({ children }: { children: ReactNode }) {
       if (/\.[a-z0-9]+$/i.test(url.pathname)) return // files (the résumé PDF)
       e.preventDefault()
       e.stopPropagation()
-      go(url.pathname + url.search + url.hash)
+      const to = url.pathname + url.search + url.hash
+      if (a.dataset.transition === 'expand' && !reduce) {
+        const art = coverFor(a, url.pathname.split('/').pop() ?? '')
+        if (art) return void expand(art, to)
+      }
+      go(to)
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
-  }, [go])
+  }, [go, expand, reduce])
 
   const value = useMemo(() => ({ go, cover }), [go, cover])
 

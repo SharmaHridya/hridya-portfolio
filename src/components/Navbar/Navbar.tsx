@@ -14,6 +14,18 @@ const SECTIONS: { id: string; label: string; n: string }[] = [
   { id: 'contact', label: 'Contact', n: '05' },
 ]
 
+/**
+ * Over Selected Works the header follows that section's tone. Re-pointing the theme colours the header already
+ * uses (paper, ink, muted, line, accent) restyles it without a second set of classes: ivory with pine type, or
+ * pine with ivory type.
+ */
+const WORKS_TONE = {
+  ivory:
+    '[--color-paper:var(--color-ivory)] [--color-ink:var(--color-pine)] [--color-muted:color-mix(in_srgb,var(--color-pine)_65%,transparent)] [--color-line:color-mix(in_srgb,var(--color-pine)_22%,transparent)] [--color-accent:var(--color-ember)]',
+  pine: '[--color-paper:var(--color-pine)] [--color-ink:var(--color-ivory)] [--color-muted:color-mix(in_srgb,var(--color-ivory)_65%,transparent)] [--color-line:color-mix(in_srgb,var(--color-ivory)_20%,transparent)] [--color-accent:var(--color-marigold)]',
+} as const
+type WorksTone = keyof typeof WORKS_TONE
+
 export function Navbar() {
   const { pathname } = useLocation()
   const onHome = pathname === '/'
@@ -21,6 +33,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   // Over the home masthead's forest block the header takes its colours instead of the graphite page's.
   const [overHero, setOverHero] = useState(onHome)
+  const [worksTone, setWorksTone] = useState<WorksTone | null>(null)
   const [menu, setMenu] = useState(false)
 
   useEffect(() => {
@@ -28,10 +41,20 @@ export function Navbar() {
       setScrolled(window.scrollY > 24)
       const hero = onHome ? document.getElementById('home') : null
       setOverHero(!!hero && window.scrollY < hero.offsetHeight - 72)
+      // Selected works under the header's midline: take its current tone.
+      const works = onHome ? document.getElementById('work') : null
+      const r = works?.getBoundingClientRect()
+      const under = !!r && r.top <= 36 && r.bottom > 36
+      const tone = works?.dataset.tone
+      setWorksTone(under && (tone === 'ivory' || tone === 'pine') ? tone : null)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    window.addEventListener('works:tone', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('works:tone', onScroll)
+    }
   }, [pathname, onHome])
 
   const forest = overHero && !menu
@@ -63,6 +86,7 @@ export function Navbar() {
       <header
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-colors duration-500',
+          !forest && worksTone && WORKS_TONE[worksTone],
           forest ? (scrolled ? 'bg-forest' : 'bg-transparent') : scrolled || menu ? 'bg-paper/95' : 'bg-transparent',
         )}
       >
