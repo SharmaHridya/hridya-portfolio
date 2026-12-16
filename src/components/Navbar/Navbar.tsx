@@ -8,14 +8,13 @@ import { cn } from '../../utils/format'
 /** The main destinations, numbered like the sections they lead to. */
 const SECTIONS: { id: string; label: string; n: string }[] = [
   { id: 'work', label: 'Work', n: '01' },
-  { id: 'lab', label: 'Lab', n: '02' },
-  { id: 'journal', label: 'Journal', n: '03' },
-  { id: 'personal', label: 'Personal', n: '04' },
-  { id: 'contact', label: 'Contact', n: '05' },
+  { id: 'journal', label: 'Journal', n: '02' },
+  { id: 'personal', label: 'Personal', n: '03' },
+  { id: 'contact', label: 'Contact', n: '04' },
 ]
 
 /**
- * Over Selected Works the header follows that section's tone. Re-pointing the theme colours the header already
+ * Over Selected Works and the journal the header follows that section's tone. Re-pointing the theme colours the header already
  * uses (paper, ink, muted, line, accent) restyles it without a second set of classes: ivory with pine type, or
  * pine with ivory type.
  */
@@ -41,12 +40,15 @@ export function Navbar() {
       setScrolled(window.scrollY > 24)
       const hero = onHome ? document.getElementById('home') : null
       setOverHero(!!hero && window.scrollY < hero.offsetHeight - 72)
-      // Selected works under the header's midline: take its current tone.
-      const works = onHome ? document.getElementById('work') : null
-      const r = works?.getBoundingClientRect()
-      const under = !!r && r.top <= 36 && r.bottom > 36
-      const tone = works?.dataset.tone
-      setWorksTone(under && (tone === 'ivory' || tone === 'pine') ? tone : null)
+      // Selected works, the journal's forest chapter page or the ivory journal under the header's midline: take its tone.
+      const toned = onHome
+        ? [document.getElementById('journal-opener'), document.getElementById('work'), document.getElementById('journal')].find((el) => {
+            const r = el?.getBoundingClientRect()
+            return !!r && r.top <= 36 && r.bottom > 36
+          })
+        : undefined
+      const tone = toned?.dataset.tone
+      setWorksTone(tone === 'ivory' || tone === 'pine' ? tone : null)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })

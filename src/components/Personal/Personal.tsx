@@ -4,10 +4,8 @@ import { personalityCards } from '../../data/interests'
 import { profile } from '../../data/profile'
 import { speaking } from '../../data/speaking'
 import { cn } from '../../utils/format'
-import { ChessPuzzle } from './ChessPuzzle'
 
-/* Off the clock. Everything here comes from profile, speaking, interests and books data; the only addition is the chess puzzle,
-   a famous historical position rather than a claim about anyone's games. */
+/* Off the clock. Everything here comes from profile, speaking, interests and books data. */
 
 function Lines() {
   const [i, setI] = useState(0)
@@ -72,7 +70,7 @@ export function Personal() {
     <section id="personal" aria-labelledby="personal-title" className="scroll-mt-16 bg-paper">
       <div className="container-x pt-28 md:pt-36">
         <div className="grid items-end gap-6 pb-14 lg:grid-cols-12 lg:gap-x-10">
-          <p className="font-mono text-[0.78rem] text-muted lg:col-span-4">[ 04 ] personal</p>
+          <p className="font-mono text-[0.78rem] text-muted lg:col-span-4">[ 03 ] personal</p>
           <div className="lg:col-span-8">
             <h2 id="personal-title" className="text-[clamp(2.8rem,6vw,5.5rem)] leading-[0.9] font-medium tracking-[-0.05em]">
               Off the clock
@@ -122,10 +120,6 @@ export function Personal() {
               </figure>
             )}
           </div>
-        </div>
-
-        <div className="border-t border-line py-16 md:py-24">
-          <ChessPuzzle />
         </div>
 
         <div className="border-t border-line py-16 md:py-24">

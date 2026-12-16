@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, AtSign, BookOpen, Briefcase, CornerDownLeft, FileText, Home, Layers, MessageCircle, Search, User } from 'lucide-react'
+import { ArrowRight, AtSign, BookOpen, Briefcase, CornerDownLeft, FileText, Home, MessageCircle, Search, User } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTransitionNavigate } from '../PageTransition/Blinds'
 import { easeOutExpo } from '../../animations/variants'
@@ -50,7 +50,6 @@ function Palette({ onClose }: { onClose: () => void }) {
     () => [
       { id: 'home', group: 'Navigate', label: 'Go to Home', icon: <Home />, run: section('home') },
       { id: 'work', group: 'Navigate', label: 'Selected work', keywords: 'projects portfolio case studies', icon: <Briefcase />, run: section('work') },
-      { id: 'lab', group: 'Navigate', label: 'The Lab', keywords: 'experiments neural network pathfinding gradient descent playground', icon: <Layers />, run: section('lab') },
       { id: 'journal', group: 'Navigate', label: 'Journal', keywords: 'research learning notes timeline milestones', icon: <BookOpen />, run: section('journal') },
       { id: 'personal', group: 'Navigate', label: 'Personal', keywords: 'about chess debate speaking mun books', icon: <User />, run: section('personal') },
       { id: 'workspace', group: 'Navigate', label: 'Live GitHub & LeetCode', keywords: 'commits repos stats', icon: <MessageCircle />, run: section('workspace') },
