@@ -1,116 +1,202 @@
-import { Command, FileText } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { profile } from '../../data/profile'
 import { useScrollTo } from '../../hooks/useScrollTo'
 import { cn } from '../../utils/format'
-import { usePalette } from '../CommandPalette/context'
-import { GitHubIcon, LinkedInIcon } from '../ui/BrandIcons'
 
-// Sections are reached from the hero's boxes (and ⌘K), so the header carries profile links instead.
-const LINKS: { label: string; href: string; icon: ReactNode }[] = [
-  { label: 'GitHub', href: profile.links.github, icon: <GitHubIcon /> },
-  { label: 'LinkedIn', href: profile.links.linkedin, icon: <LinkedInIcon /> },
-  { label: 'Resume', href: profile.resume, icon: <FileText className="size-4" aria-hidden /> },
+/** The main destinations, numbered like the sections they lead to. */
+const SECTIONS: { id: string; label: string; n: string }[] = [
+  { id: 'work', label: 'Work', n: '01' },
+  { id: 'journal', label: 'Journal', n: '02' },
+  { id: 'personal', label: 'Personal', n: '03' },
+  { id: 'contact', label: 'Contact', n: '04' },
 ]
+
+/**
+ * Over Selected Works and the journal the header follows that section's tone. Re-pointing the theme colours the header already
+ * uses (paper, ink, muted, line, accent) restyles it without a second set of classes: ivory with pine type, or
+ * pine with ivory type.
+ */
+const WORKS_TONE = {
+  ivory:
+    '[--color-paper:var(--color-ivory)] [--color-ink:var(--color-pine)] [--color-muted:color-mix(in_srgb,var(--color-pine)_65%,transparent)] [--color-line:color-mix(in_srgb,var(--color-pine)_22%,transparent)] [--color-accent:var(--color-ember)]',
+  pine: '[--color-paper:var(--color-pine)] [--color-ink:var(--color-ivory)] [--color-muted:color-mix(in_srgb,var(--color-ivory)_65%,transparent)] [--color-line:color-mix(in_srgb,var(--color-ivory)_20%,transparent)] [--color-accent:var(--color-marigold)]',
+} as const
+type WorksTone = keyof typeof WORKS_TONE
 
 export function Navbar() {
   const { pathname } = useLocation()
   const onHome = pathname === '/'
   const scrollTo = useScrollTo()
-  const palette = usePalette()
   const [scrolled, setScrolled] = useState(false)
-  // True while the header sits over a section marked data-nav-dark="true" (the vault).
-  const [dark, setDark] = useState(false)
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+  // Over the home masthead's forest block the header takes its colours instead of the graphite page's.
+  const [overHero, setOverHero] = useState(onHome)
+  const [worksTone, setWorksTone] = useState<WorksTone | null>(null)
+  const [menu, setMenu] = useState(false)
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 24)
-      const darkEl = document.querySelector<HTMLElement>('[data-nav-dark]')
-      const r = darkEl?.getBoundingClientRect()
-      setDark(!!r && darkEl?.dataset.navDark === 'true' && r.top <= 32 && r.bottom > 32)
+      const hero = onHome ? document.getElementById('home') : null
+      setOverHero(!!hero && window.scrollY < hero.offsetHeight - 72)
+      // Selected works, the journal's forest chapter page or the ivory journal under the header's midline: take its tone.
+      const toned = onHome
+        ? [document.getElementById('journal-opener'), document.getElementById('work'), document.getElementById('journal')].find((el) => {
+            const r = el?.getBoundingClientRect()
+            return !!r && r.top <= 36 && r.bottom > 36
+          })
+        : undefined
+      const tone = toned?.dataset.tone
+      setWorksTone(tone === 'ivory' || tone === 'pine' ? tone : null)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [pathname])
+    window.addEventListener('works:tone', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('works:tone', onScroll)
+    }
+  }, [pathname, onHome])
+
+  const forest = overHero && !menu
+
+  // The small-screen menu closes on route change and on Escape.
+  useEffect(() => setMenu(false), [pathname])
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
+
+  const go = (id: string) => {
+    setMenu(false)
+    scrollTo(id)
+  }
 
   return (
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:rounded-sm focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
       >
         Skip to content
       </a>
+      {/* Editorial header: transparent, a hairline beneath, plain links. Over the page body it gains a solid
+          graphite fill (no blur) so text never sits on moving content. */}
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300',
-          !scrolled && 'border-b border-transparent',
-          scrolled && !dark && 'border-b border-line bg-paper/95 backdrop-blur-md',
-          scrolled && dark && 'border-b border-white/[0.06] bg-[#06070a]/55 backdrop-blur-xl',
-          dark && 'text-white',
+          'fixed inset-x-0 top-0 z-50 transition-colors duration-500',
+          !forest && worksTone && WORKS_TONE[worksTone],
+          forest ? (scrolled ? 'bg-forest' : 'bg-transparent') : scrolled || menu ? 'bg-paper/95' : 'bg-transparent',
         )}
       >
-        <nav className="container-x flex h-16 items-center justify-between gap-4" aria-label="Primary">
-          <Link
-            to="/"
-            onClick={(e) => {
-              if (onHome) {
-                e.preventDefault()
-                scrollTo('home')
-              }
-            }}
-            className="group flex items-center gap-3"
-            aria-label={`${profile.name}, home`}
-          >
-            <span className={cn(
-                'relative grid size-9 place-items-center rounded-[10px] font-display text-[15px] font-bold transition-[transform,background-color,color] duration-500 group-hover:-rotate-6',
-                dark ? 'bg-white text-[#0a0a14]' : 'bg-ink text-paper',
-              )}
+        <nav className="container-x" aria-label="Primary">
+          <div className={cn('flex h-[4.5rem] items-center justify-between gap-6 border-b transition-colors duration-500', forest ? 'border-cream/15' : 'border-line/80')}>
+            <Link
+              to="/"
+              onClick={(e) => {
+                if (onHome) {
+                  e.preventDefault()
+                  scrollTo('home')
+                }
+              }}
+              className="group flex items-center gap-4 text-ink"
+              aria-label={`${profile.name}, home`}
             >
-              {profile.initials}
-              <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-paper bg-tangerine" />
-            </span>
-            <span className="hidden font-display text-[15px] font-semibold tracking-tight sm:block">{profile.name}</span>
-          </Link>
+              <span
+                className={cn(
+                  'text-[1.5rem] leading-none font-medium tracking-[-0.05em] transition-colors duration-300',
+                  forest ? 'group-hover:text-mustard' : 'group-hover:text-accent',
+                )}
+                aria-hidden
+              >
+                {profile.initials.toLowerCase()}
+              </span>
+              <span className={cn('hidden h-5 w-px sm:block', forest ? 'bg-cream/25' : 'bg-line')} aria-hidden />
+              <span className="hidden text-[0.95rem] tracking-[-0.01em] text-ink/90 sm:block">{profile.name}</span>
+            </Link>
 
-          <div className="flex items-center gap-1 sm:gap-2">
-            <ul className={cn('flex items-center gap-1', dark && 'glass rounded-full p-1')}>
-              {LINKS.map((link) => (
-                <li key={link.label}>
+            <ul className="hidden items-center gap-7 lg:flex" aria-label="Sections">
+              {SECTIONS.map((sec) => (
+                <li key={sec.id}>
                   <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${link.label} (opens in a new tab)`}
-                    className={cn(
-                      'flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[0.9rem] transition-colors duration-300 sm:px-3.5',
-                      dark ? 'text-white/80 hover:bg-white hover:text-[#0a0a14]' : 'text-ink/75 hover:bg-ink hover:text-paper',
-                    )}
+                    href={`/#${sec.id}`}
+                    onClick={(e) => {
+                      e.preventDefault()
+                      go(sec.id)
+                    }}
+                    className="group flex items-baseline gap-1.5 text-[0.95rem] text-ink/90 transition-colors duration-300 hover:text-ink"
                   >
-                    {link.icon}
-                    <span className="hidden sm:inline">{link.label}</span>
+                    <span
+                      className={cn(
+                        'font-mono text-[0.7rem] transition-colors',
+                        forest ? 'text-cream/70 group-hover:text-mustard' : 'text-muted group-hover:text-accent',
+                      )}
+                    >
+                      {sec.n}
+                    </span>
+                    <span className="link-underline">{sec.label}</span>
                   </a>
                 </li>
               ))}
             </ul>
-            <button
-              onClick={palette.open}
-              className={cn(
-                'flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[0.72rem] transition-colors',
-                dark
-                  ? 'border-white/20 bg-white/5 text-white/80 hover:border-white hover:text-white'
-                  : 'border-line bg-card text-ink/75 hover:border-ink hover:text-ink',
-              )}
-              aria-label="Open command palette"
-              aria-keyshortcuts="Control+K Meta+K"
-            >
-              <Command className="size-3.5 sm:hidden" aria-hidden />
-              <span className="hidden sm:inline">{isMac ? '⌘ K' : 'Ctrl K'}</span>
-            </button>
+
+            <div className="flex items-center gap-6 sm:gap-8">
+              <a
+                href={profile.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  'text-[0.95rem] transition-colors duration-300',
+                  forest
+                    ? 'rounded-full bg-mustard px-4 py-1.5 font-medium text-ink-deep shadow-[3px_3px_0_var(--color-ink-deep)] hover:bg-cream'
+                    : 'text-ink/90 hover:text-ink',
+                )}
+              >
+                <span className={forest ? undefined : 'link-underline'}>Resume</span>
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setMenu((m) => !m)}
+                aria-expanded={menu}
+                aria-controls="site-menu"
+                className={cn('text-[0.92rem] text-ink transition-colors lg:hidden', forest ? 'hover:text-mustard' : 'hover:text-accent')}
+              >
+                {menu ? 'Close' : 'Menu'}
+              </button>
+            </div>
           </div>
+          <AnimatePresence>
+            {menu && (
+              <motion.ul
+                id="site-menu"
+                aria-label="Sections"
+                className="flex flex-col border-b border-line/80 py-3 lg:hidden"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25 }}
+              >
+                {SECTIONS.map((sec) => (
+                  <li key={sec.id}>
+                    <a
+                      href={`/#${sec.id}`}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        go(sec.id)
+                      }}
+                      className="block py-2.5 text-[1.15rem] tracking-[-0.01em] text-ink transition-colors hover:text-accent"
+                    >
+                      {sec.label}
+                    </a>
+                  </li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
         </nav>
       </header>
     </>

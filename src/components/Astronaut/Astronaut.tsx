@@ -148,7 +148,7 @@ export function Astronaut() {
             transition={{ duration: 0.6 }}
           >
             <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
-              <motion.path d={tether} fill="none" stroke="rgb(195 180 238 / 0.35)" strokeWidth="1" strokeDasharray="3 5" />
+              <motion.path d={tether} fill="none" stroke="var(--color-accent)" strokeOpacity={0.35} strokeWidth="1" strokeDasharray="3 5" />
             </svg>
             <motion.div className="absolute left-0" style={{ top, x: sway, width: narrow ? 56 : 76 }}>
               <motion.div
@@ -175,16 +175,16 @@ export function Astronaut() {
 
               <AnimatePresence>
                 {bubble && (
-                  // .glass sets position: relative, so the placement lives on this wrapper.
+                  // The placement lives on this wrapper so the bubble itself stays a plain hairline note.
                   <motion.div
                     key={bubble}
                     className="absolute top-3 right-[calc(100%+4px)] w-max"
-                    initial={{ opacity: 0, x: 10, scale: 0.9, filter: 'blur(6px)' }}
-                    animate={{ opacity: 1, x: 0, scale: 1, filter: 'blur(0px)' }}
-                    exit={{ opacity: 0, x: 6, filter: 'blur(6px)' }}
+                    initial={{ opacity: 0, x: 8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 4 }}
                     transition={{ duration: 0.45, ease: EASE }}
                   >
-                    <p className="glass max-w-[13rem] rounded-2xl rounded-tr-sm px-3 py-2 font-ui text-[0.78rem] leading-snug font-medium text-white/90 max-md:max-w-[10rem] max-md:text-[0.7rem]">
+                    <p className="max-w-[13rem] rounded-sm border border-line bg-paper-deep px-3 py-2 font-ui text-[0.78rem] leading-snug text-ink/90 max-md:max-w-[10rem] max-md:text-[0.7rem]">
                       {bubble}
                     </p>
                   </motion.div>
@@ -198,79 +198,76 @@ export function Astronaut() {
   )
 }
 
-/** The astronaut itself: suit, visor with a starry reflection, a blinking antenna and two jetpack flames. */
+/**
+ * The astronaut itself, drawn as an ivory line illustration on graphite: suit, visor with a faint reflection,
+ * an antenna and two small brass jetpack flames that lengthen with scroll speed.
+ */
+const LINE = 'var(--color-ink)'
+const SUIT = 'var(--color-paper-deep)'
+const SHADE = 'var(--color-paper)'
+const BRASS = 'var(--color-accent)'
+const stroke = { stroke: LINE, strokeWidth: 1.4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
+
 function AstronautArt({ flame, wave }: { flame: MotionValue<number>; wave: number }) {
   return (
-    <svg viewBox="0 0 100 130" className="block h-auto w-full overflow-visible drop-shadow-[0_0_14px_rgb(150_130_255/0.35)]">
-      <defs>
-        <linearGradient id="astro-visor" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8f7bff" />
-          <stop offset="0.45" stopColor="#2a1f6e" />
-          <stop offset="1" stopColor="#0c0a26" />
-        </linearGradient>
-        <linearGradient id="astro-suit" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor="#d9dcef" />
-        </linearGradient>
-        <linearGradient id="astro-flame" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff3d6" />
-          <stop offset="0.35" stopColor="#ff9b66" />
-          <stop offset="1" stopColor="#ff6a3d" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
+    <svg viewBox="0 0 100 130" className="block h-auto w-full overflow-visible">
       {/* Jetpack flames, longer the faster the page moves */}
       {[36, 64].map((x) => (
         <motion.path
           key={x}
           d={`M ${x - 5} 96 Q ${x} 128 ${x + 5} 96 Z`}
-          fill="url(#astro-flame)"
+          fill={BRASS}
+          fillOpacity={0.28}
+          stroke={BRASS}
+          strokeOpacity={0.7}
+          strokeWidth={1}
+          strokeLinejoin="round"
           style={{ scaleY: flame, originY: 0, originX: 0.5 }}
         />
       ))}
 
       {/* Backpack */}
-      <rect x="24" y="48" width="52" height="48" rx="11" fill="#bfc3dc" />
-      <rect x="29" y="90" width="12" height="7" rx="2" fill="#8e93b3" />
-      <rect x="59" y="90" width="12" height="7" rx="2" fill="#8e93b3" />
+      <rect x="24" y="48" width="52" height="48" rx="11" fill={SHADE} {...stroke} strokeOpacity={0.6} />
+      <rect x="29" y="90" width="12" height="7" rx="2" fill={SHADE} {...stroke} strokeOpacity={0.6} />
+      <rect x="59" y="90" width="12" height="7" rx="2" fill={SHADE} {...stroke} strokeOpacity={0.6} />
 
       {/* Legs */}
-      <path d="M38 92 L32 112 Q31 117 37 117 L44 117 Q47 117 46 113 L48 94 Z" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-      <path d="M62 92 L70 110 Q72 115 66 116 L59 117 Q55 117 56 113 L52 94 Z" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-      <rect x="31" y="111" width="16" height="7" rx="3" fill="#ff9b66" />
-      <rect x="55" y="110" width="16" height="7" rx="3" fill="#ff9b66" transform="rotate(-8 63 113)" />
+      <path d="M38 92 L32 112 Q31 117 37 117 L44 117 Q47 117 46 113 L48 94 Z" fill={SUIT} {...stroke} />
+      <path d="M62 92 L70 110 Q72 115 66 116 L59 117 Q55 117 56 113 L52 94 Z" fill={SUIT} {...stroke} />
+      <rect x="31" y="111" width="16" height="7" rx="3" fill={SHADE} stroke={BRASS} strokeWidth={1.4} />
+      <rect x="55" y="110" width="16" height="7" rx="3" fill={SHADE} stroke={BRASS} strokeWidth={1.4} transform="rotate(-8 63 113)" />
 
       {/* Body */}
-      <rect x="30" y="52" width="40" height="44" rx="15" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-      <rect x="39" y="64" width="22" height="13" rx="3.5" fill="#1d1946" />
-      <circle cx="44" cy="70.5" r="2" fill="#ff9b66" />
-      <circle cx="50" cy="70.5" r="2" fill="#7fd4ff" />
-      <rect x="54" y="69" width="4" height="3" rx="1" fill="#93a3ff" />
+      <rect x="30" y="52" width="40" height="44" rx="15" fill={SUIT} {...stroke} />
+      <rect x="39" y="64" width="22" height="13" rx="3.5" fill={SHADE} {...stroke} strokeWidth={1} strokeOpacity={0.7} />
+      <circle cx="44" cy="70.5" r="1.8" fill={BRASS} />
+      <circle cx="50" cy="70.5" r="1.8" fill={LINE} fillOpacity={0.55} />
+      <rect x="54" y="69" width="4" height="3" rx="1" fill={LINE} fillOpacity={0.35} />
 
       {/* Arms: the left one waves when clicked */}
-      <path d="M68 58 Q82 64 80 80 Q79 85 74 83 Q74 70 64 66 Z" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-      <circle cx="77" cy="83" r="5" fill="#e6e8f5" stroke="#c4c8de" strokeWidth="1" />
+      <path d="M68 58 Q82 64 80 80 Q79 85 74 83 Q74 70 64 66 Z" fill={SUIT} {...stroke} />
+      <circle cx="77" cy="83" r="5" fill={SUIT} {...stroke} />
       <motion.g
         key={wave}
         style={{ originX: '32px', originY: '60px' }}
         animate={wave ? { rotate: [0, 55, 25, 55, 0] } : undefined}
         transition={{ duration: 1.1, ease: 'easeInOut' }}
       >
-        <path d="M32 58 Q18 64 20 80 Q21 85 26 83 Q26 70 36 66 Z" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-        <circle cx="23" cy="83" r="5" fill="#e6e8f5" stroke="#c4c8de" strokeWidth="1" />
+        <path d="M32 58 Q18 64 20 80 Q21 85 26 83 Q26 70 36 66 Z" fill={SUIT} {...stroke} />
+        <circle cx="23" cy="83" r="5" fill={SUIT} {...stroke} />
       </motion.g>
 
       {/* Helmet */}
-      <circle cx="50" cy="32" r="25" fill="url(#astro-suit)" stroke="#c4c8de" strokeWidth="1" />
-      <ellipse cx="50" cy="33" rx="18" ry="15" fill="url(#astro-visor)" />
-      {/* Starry reflection on the visor */}
-      <path d="M38 27 Q42 21 50 20" fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="58" cy="38" r="0.9" fill="#fff" />
-      <circle cx="54" cy="42" r="0.6" fill="#fff" fillOpacity="0.8" />
-      <circle cx="62" cy="31" r="0.6" fill="#fff" fillOpacity="0.7" />
+      <circle cx="50" cy="32" r="25" fill={SUIT} {...stroke} />
+      <ellipse cx="50" cy="33" rx="18" ry="15" fill={SHADE} {...stroke} strokeOpacity={0.8} />
+      {/* Faint reflection on the visor */}
+      <path d="M38 27 Q42 21 50 20" fill="none" stroke={LINE} strokeOpacity={0.45} strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx="58" cy="38" r="0.8" fill={LINE} fillOpacity={0.7} />
+      <circle cx="54" cy="42" r="0.55" fill={LINE} fillOpacity={0.5} />
+      <circle cx="62" cy="31" r="0.55" fill={LINE} fillOpacity={0.5} />
       {/* Antenna */}
-      <line x1="66" y1="13" x2="72" y2="3" stroke="#c4c8de" strokeWidth="1.5" />
-      <circle cx="72" cy="3" r="3" fill="#ff9b66" className="animate-[blink_2.4s_ease-in-out_infinite]" />
+      <line x1="66" y1="13" x2="72" y2="3" {...stroke} strokeWidth={1.2} />
+      <circle cx="72" cy="3" r="2.4" fill={BRASS} />
     </svg>
   )
 }

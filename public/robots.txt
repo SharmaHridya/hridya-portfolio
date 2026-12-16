@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://hridya-sharma.vercel.app/sitemap.xml
+Sitemap: https://hridya-portfolio.vercel.app/sitemap.xml

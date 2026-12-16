@@ -17,7 +17,7 @@ const LINES: Record<string, Omit<World, 'project'>> = {
   cartverse: {
     line: 'A complete shop: accounts, catalogue, cart, race-free checkout and an admin console.',
     echo: 'the pyramids',
-    sigil: 'Stacked data blocks circled by a checkout ring',
+    sigil: 'A shopping cart filling with orders, box by box, until it checks out',
   },
   inkwell: {
     line: 'Write and read: rich-text posts, community feeds and search, on Appwrite.',
@@ -32,7 +32,7 @@ const LINES: Record<string, Omit<World, 'project'>> = {
   'hsn-matcher': {
     line: 'Describe a product, get its HSN/SAC code: vector search matches, an LLM only explains.',
     echo: 'deep learning',
-    sigil: 'A query drifting through clusters, linked to its nearest matches',
+    sigil: 'A radar sweeping the code catalogue as a query locks onto its three nearest matches',
   },
   'p2p-cloud-storage': {
     line: 'Encrypted, signed, self-auditing storage spread across peer laptops.',

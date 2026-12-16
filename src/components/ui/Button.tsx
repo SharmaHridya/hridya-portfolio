@@ -6,12 +6,13 @@ import { cn, isExternal } from '../../utils/format'
 type Variant = 'primary' | 'secondary' | 'ghost'
 
 const base =
-  'group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full font-medium transition-[color,background-color,border-color,transform] duration-300 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60'
+  'group relative inline-flex items-center justify-center gap-2 text-[0.95rem] font-medium transition-colors duration-300 disabled:pointer-events-none disabled:opacity-50'
 
+// Hairlines and type only: no fills, gradients or scaling.
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink px-6 py-3 text-paper hover:bg-cobalt',
-  secondary: 'border border-ink/20 bg-transparent px-6 py-3 text-ink hover:border-ink hover:bg-ink hover:text-paper',
-  ghost: 'px-1 py-1 text-ink hover:text-cobalt',
+  primary: 'rounded-sm border border-ink/80 px-5 py-2.5 text-ink hover:border-accent hover:text-accent',
+  secondary: 'rounded-sm border border-line px-5 py-2.5 text-ink/85 hover:border-ink/60 hover:text-ink',
+  ghost: 'px-0 py-1 text-ink underline decoration-line decoration-1 underline-offset-[6px] hover:text-accent hover:decoration-accent',
 }
 
 type ButtonProps = ComponentPropsWithoutRef<'button'> & { variant?: Variant; icon?: ReactNode }

@@ -27,53 +27,53 @@ export function Contact() {
   ]
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="border-t border-line py-24 md:py-32">
+    <section id="contact" aria-labelledby="contact-title" className="py-24 md:py-36">
       <div className="container-x">
         <SectionHeader
           id="contact-title"
-          number="08"
+          number="06"
           label="Contact"
           title={
             <>
-              Have something <span className="serif-italic text-cobalt">interesting</span> in mind?
+              Have something <span className="serif-italic text-accent">interesting</span> in mind?
             </>
           }
         />
 
         <div className="grid gap-12 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            <p className="text-lg text-ink/80">
-              Whether it’s an interesting project, a collaboration, a technical discussion or simply an exchange of ideas, I’d love to connect.
+            <p className="max-w-md text-lg leading-relaxed text-ink/80">
+              Write about a project, a collaboration or anything on this site. The form goes straight to my inbox; the links below reach me too.
             </p>
 
-            <div className="mt-10 rounded-2xl border border-ink bg-card p-6">
+            <div className="mt-12 border-t border-line pt-6">
               <p className="label">Email</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <a href={`mailto:${profile.email}`} className="link-underline font-display text-xl font-semibold break-all md:text-2xl">
+                <a href={`mailto:${profile.email}`} className="link-underline font-display text-xl font-medium tracking-[-0.02em] break-all md:text-2xl">
                   {profile.email}
                 </a>
                 <button
                   onClick={copy}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-mono text-xs transition-colors hover:border-ink"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-line px-2.5 py-1 text-sm text-ink/80 transition-colors hover:border-ink/60 hover:text-ink"
                   aria-live="polite"
                 >
-                  {copied ? <Check className="size-3.5 text-[#3c9a5f]" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                  {copied ? <Check className="size-3.5 text-accent" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <a href={`mailto:${profile.email}`} className="mt-4 inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+              <a href={`mailto:${profile.email}`} className="mt-4 inline-flex items-center gap-2 text-[0.95rem] text-muted transition-colors hover:text-ink">
                 <Mail className="size-4" aria-hidden /> Open in your mail app
               </a>
             </div>
 
-            <ul className="mt-6 divide-y divide-line border-y border-line">
+            <ul className="mt-10 divide-y divide-line border-y border-line">
               {channels.map((c) => (
                 <li key={c.label}>
                   <a href={c.href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 py-4">
-                    <span className="text-ink/70 group-hover:text-cobalt">{c.icon}</span>
-                    <span className="flex-1 font-medium">{c.label}</span>
-                    <span className="font-mono text-xs text-muted">{c.value}</span>
-                    <span aria-hidden className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-0.5">
+                    <span className="text-muted transition-colors group-hover:text-accent">{c.icon}</span>
+                    <span className="flex-1 font-medium transition-colors group-hover:text-accent">{c.label}</span>
+                    <span className="font-mono text-[0.85rem] text-muted">{c.value}</span>
+                    <span aria-hidden className="text-muted transition-colors group-hover:text-accent">
                       ↗
                     </span>
                     <span className="sr-only"> (opens in a new tab)</span>

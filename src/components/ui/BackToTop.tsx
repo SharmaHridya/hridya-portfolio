@@ -28,8 +28,6 @@ export function BackToTop() {
   useMotionValueEvent(scrollYProgress, 'change', setProgress)
 
   const goTop = () => {
-    // The astronaut has a line for this (see Astronaut.tsx).
-    window.dispatchEvent(new CustomEvent('astronaut:say', { detail: 'Back to the beginning of time…' }))
     if (pathname === '/') scrollTo('home')
     else scrollToY(0)
   }
@@ -40,39 +38,33 @@ export function BackToTop() {
         <motion.div
           key="back-to-top"
           className="fixed right-[max(100px,calc((100vw-82rem)/2+12px))] bottom-6 z-40 max-md:right-4 max-md:bottom-4"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.8 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.8 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         >
           <button
             type="button"
             onClick={goTop}
             aria-label="Back to top"
             title="Back to top"
-            className="group glass relative grid size-12 place-items-center rounded-full text-white/85 transition-[color,transform] duration-300 hover:-translate-y-0.5 hover:text-white"
+            className="group relative grid size-12 place-items-center rounded-full bg-paper/90 text-ink/75 transition-colors duration-300 hover:text-ink"
           >
+            {/* A hairline circle; the brass arc over it is how far down the page the visitor is. */}
             <svg className="pointer-events-none absolute inset-0 -rotate-90" viewBox="0 0 48 48" aria-hidden>
-              <circle cx="24" cy="24" r={R} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="1.5" />
+              <circle cx="24" cy="24" r={R} fill="none" stroke="var(--color-line)" strokeWidth="1" />
               <circle
                 cx="24"
                 cy="24"
                 r={R}
                 fill="none"
-                stroke="url(#back-to-top-ring)"
-                strokeWidth="1.5"
-                strokeLinecap="round"
+                stroke="var(--color-accent)"
+                strokeWidth="1"
                 strokeDasharray={`${progress * C} ${C}`}
               />
-              <defs>
-                <linearGradient id="back-to-top-ring" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#c3b4ee" />
-                  <stop offset="1" stopColor="#ff9b66" />
-                </linearGradient>
-              </defs>
             </svg>
-            <ArrowUp className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5" aria-hidden />
-            <span className="pointer-events-none absolute right-[calc(100%+10px)] rounded-full bg-[#121030]/90 px-2.5 py-1 font-hud text-[0.62rem] tracking-[0.16em] whitespace-nowrap text-white/80 uppercase opacity-0 transition-opacity duration-300 group-hover:opacity-100 max-md:hidden">
+            <ArrowUp className="size-4" strokeWidth={1.5} aria-hidden />
+            <span className="pointer-events-none absolute right-[calc(100%+10px)] rounded-sm border border-line bg-paper px-2 py-1 text-[0.85rem] whitespace-nowrap text-muted opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100 max-md:hidden">
               Back to top
             </span>
           </button>

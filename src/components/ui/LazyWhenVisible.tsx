@@ -29,5 +29,5 @@ export function LazyWhenVisible({ children, fallback, minHeight = 400 }: { child
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-ink/[0.06] ${className}`} aria-hidden />
+  return <div className={`animate-pulse rounded-sm bg-ink/[0.04] ${className}`} aria-hidden />
 }

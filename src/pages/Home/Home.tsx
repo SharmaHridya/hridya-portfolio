@@ -1,21 +1,22 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { About } from '../../components/About/About'
-import { Astronaut } from '../../components/Astronaut/Astronaut'
-import { BeyondCode } from '../../components/BeyondCode/BeyondCode'
 import { Contact } from '../../components/Contact/Contact'
-import { CosmosHero } from '../../components/Cosmos/CosmosHero'
-import { WorkIndex } from '../../components/Cosmos/WorkIndex'
-import { Journey } from '../../components/Journey/Journey'
+import { Journal } from '../../components/Journal/Journal'
+import { Masthead } from '../../components/Masthead/Masthead'
+import { shouldPlaySwitchIntro, SwitchIntro } from '../../components/Masthead/SwitchIntro'
+import { Personal } from '../../components/Personal/Personal'
+import { SelectedWorks } from '../../components/Work/SelectedWorks'
 import { Workspace } from '../../components/Workspace/Workspace'
-
-const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function Home() {
   const { hash } = useLocation()
+  // The switch intro covers the hero on a first visit; the hero remounts underneath when it ends so its own
+  // entrance plays out of the intro's forest instead of finishing unseen behind it.
+  const [intro, setIntro] = useState(shouldPlaySwitchIntro)
+  const endIntro = useCallback(() => setIntro(false), [])
 
   useEffect(() => {
-    document.title = 'Hridya Sharma — Software Developer & AI/ML Explorer · NIT Jalandhar'
+    document.title = 'Hridya Sharma — engineering, machine learning and research notes · NIT Jalandhar'
   }, [])
 
   // Arriving from another route with /#section: wait a frame for layout, then jump.
@@ -28,15 +29,12 @@ export default function Home() {
 
   return (
     <>
-      {/* The cosmos hero, with the projects inside it as five worlds. Earlier prototypes stay in the repo for comparison:
-          components/Hero (claw machine), components/Vault (ancient vault), components/Projects (the old section). */}
-      <CosmosHero />
-      <Astronaut />
-      <WorkIndex visible={reducedMotion} />
-      <About />
+      {intro && <SwitchIntro onDone={endIntro} />}
+      <Masthead key={intro ? 'behind-intro' : 'live'} />
+      <SelectedWorks />
+      <Journal />
+      <Personal />
       <Workspace />
-      <BeyondCode />
-      <Journey />
       <Contact />
     </>
   )

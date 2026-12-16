@@ -7,6 +7,8 @@ export type Milestone = {
   description: string
   related?: { label: string; href: string }
   tags: string[]
+  /** Set in the timeline's contrasting (mustard) colour: the turning points rather than the steps. */
+  highlight?: boolean
 }
 
 export const milestones: Milestone[] = [
@@ -15,7 +17,8 @@ export const milestones: Milestone[] = [
     year: '2025',
     title: 'Beginning the engineering journey',
     description: 'Started a B.Tech in Instrumentation & Control Engineering at NIT Jalandhar.',
-    tags: ['NIT Jalandhar'],
+    tags: ['B.Tech, Instrumentation & Control', 'Dr B R Ambedkar NIT Jalandhar', 'CGPA 8.44 · 2025–26'],
+    highlight: true,
   },
   {
     when: '2025 →',
@@ -88,5 +91,13 @@ export const milestones: Milestone[] = [
     description: 'Built the node and network layer of a four-person peer-to-peer storage system.',
     related: { label: 'P2P Storage', href: '/projects/p2p-cloud-storage' },
     tags: ['P2P', 'Python'],
+  },
+  {
+    when: 'Sep 2026',
+    year: '2026',
+    title: 'Joining 180 Degrees Consulting',
+    description: 'Part of the student consulting chapter that delivers pro bono strategy and analytics projects for NGOs and social enterprises.',
+    tags: ['180DC', 'NIT Jalandhar'],
+    highlight: true,
   },
 ]

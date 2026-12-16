@@ -53,21 +53,21 @@ export function Modal({ open, onClose, labelledBy, children, wide }: Props) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+          <div className="absolute inset-0 bg-paper/80" onClick={onClose} aria-hidden />
           <motion.div
             ref={panel}
             role="dialog"
             aria-modal="true"
             aria-labelledby={labelledBy}
-            className={`relative max-h-[88vh] w-full overflow-y-auto rounded-t-2xl border border-line bg-paper p-6 shadow-2xl sm:rounded-2xl sm:p-10 ${wide ? 'max-w-3xl' : 'max-w-xl'}`}
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 24, opacity: 0, scale: 0.98 }}
-            transition={{ duration: 0.45, ease: easeOutExpo }}
+            className={`relative max-h-[88vh] w-full overflow-y-auto rounded-t-md border border-line bg-paper-deep p-6 sm:rounded-md sm:p-10 ${wide ? 'max-w-3xl' : 'max-w-xl'}`}
+            initial={{ y: 16, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+            transition={{ duration: 0.6, ease: easeOutExpo }}
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 rounded-full p-2 text-muted transition-colors hover:bg-ink hover:text-paper"
+              className="absolute top-4 right-4 rounded-sm p-2 text-muted transition-colors hover:text-ink"
               aria-label="Close dialog"
             >
               <X className="size-5" aria-hidden />

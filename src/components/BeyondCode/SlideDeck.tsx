@@ -79,10 +79,10 @@ export function SlideDeck() {
     <div className="mt-16">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="label">Fig. — a pocket lecture</p>
-          <h4 className="mt-1 text-2xl font-semibold md:text-3xl">How I’d explain gradient descent, in four slides.</h4>
+          <p className="label">A pocket lecture</p>
+          <h4 className="mt-1 text-2xl font-medium tracking-[-0.025em] md:text-3xl">How I’d explain gradient descent, in four slides.</h4>
         </div>
-        <p className="flex items-center gap-1.5 font-mono text-[0.7rem] text-muted">
+        <p className="flex items-center gap-1.5 font-mono text-[0.8rem] text-muted">
           <MousePointerClick className="size-3.5" aria-hidden /> click the slide · space / ← →
         </p>
       </div>
@@ -96,11 +96,11 @@ export function SlideDeck() {
         onClick={next}
         onPointerMove={onPointerMove}
         onPointerLeave={hideLaser}
-        className="group relative flex min-h-[680px] cursor-pointer flex-col overflow-hidden rounded-[24px] border border-ink bg-card shadow-[0_40px_80px_-50px_rgba(32,33,36,0.5)] select-none lg:aspect-[2/1] lg:min-h-0 [@media(pointer:fine)]:cursor-none"
+        className="group relative flex min-h-[680px] cursor-pointer flex-col overflow-hidden rounded-md border border-line bg-paper-deep select-none lg:aspect-[2/1] lg:min-h-0 [@media(pointer:fine)]:cursor-none"
       >
         <span
           ref={laser}
-          className="pointer-events-none absolute top-0 left-0 z-20 -mt-1.5 -ml-1.5 size-3 rounded-full bg-[#ff3b30] opacity-0 shadow-[0_0_12px_4px_rgba(255,59,48,0.55)] transition-opacity"
+          className="pointer-events-none absolute top-0 left-0 z-20 -mt-1.5 -ml-1.5 size-3 rounded-full bg-accent opacity-0 transition-opacity"
           aria-hidden
         />
 
@@ -114,9 +114,9 @@ export function SlideDeck() {
             transition={{ duration: 0.45, ease: easeOutExpo }}
             className="flex flex-1 flex-col p-6 sm:p-10 md:p-12"
           >
-            <div className="flex items-center justify-between font-mono text-[0.7rem] tracking-wider text-muted uppercase">
+            <div className="flex items-center justify-between font-mono text-[0.8rem] text-muted">
               <span className="flex items-center gap-2">
-                <span className="size-2 rounded-full" style={{ background: slide.accent }} aria-hidden />
+                <span className="h-px w-4" style={{ background: slide.accent }} aria-hidden />
                 {slide.kicker}
               </span>
               <span>
@@ -126,14 +126,14 @@ export function SlideDeck() {
 
             <div className="mt-5 grid flex-1 gap-6 lg:grid-cols-12 lg:gap-10">
               <div className="lg:col-span-6">
-                <h5 className="relative inline-block font-display text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.02] font-semibold tracking-tight">
+                <h5 className="relative inline-block font-display text-[clamp(1.9rem,4vw,3.6rem)] leading-[1.04] font-medium tracking-[-0.035em]">
                   {slide.title}
                   <svg viewBox="0 0 300 12" preserveAspectRatio="none" className="absolute -bottom-3 left-0 h-3 w-full overflow-visible" aria-hidden>
                     <motion.path
                       d={UNDERLINE}
                       fill="none"
-                      stroke={slide.accent === '#202124' ? '#F28B54' : slide.accent}
-                      strokeWidth={3}
+                      stroke={slide.accent}
+                      strokeWidth={2}
                       strokeLinecap="round"
                       initial={{ pathLength: reduced ? 1 : 0 }}
                       animate={{ pathLength: 1 }}
@@ -155,7 +155,7 @@ export function SlideDeck() {
                           <motion.path
                             d={BOX}
                             fill="none"
-                            stroke="#202124"
+                            stroke="var(--color-ink)"
                             strokeOpacity={0.55}
                             strokeWidth={1.6}
                             strokeLinecap="round"
@@ -166,7 +166,7 @@ export function SlideDeck() {
                           <motion.path
                             d={TICK}
                             fill="none"
-                            stroke={slide.accent === '#202124' ? '#3657D6' : slide.accent}
+                            stroke={slide.accent}
                             strokeWidth={2.6}
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -177,7 +177,7 @@ export function SlideDeck() {
                         </svg>
                         <span className="min-w-0">
                           <motion.span
-                            className="block font-[family-name:var(--font-hand)] text-[clamp(1.45rem,2.6vw,2.1rem)] leading-tight font-semibold"
+                            className="block font-[family-name:var(--font-hand)] text-[clamp(1.45rem,2.6vw,2.1rem)] leading-tight font-medium"
                             initial={{ clipPath: reduced ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }}
                             animate={{ clipPath: 'inset(0 0% 0 0)' }}
                             transition={{ duration: Math.min(1.1, 0.25 + item.text.length * 0.035), delay: 0.2, ease: 'linear' }}
@@ -190,7 +190,7 @@ export function SlideDeck() {
                                 e.stopPropagation()
                                 scrollTo('ml-playground')
                               }}
-                              className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs text-paper hover:bg-cobalt"
+                              className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-ink underline decoration-line underline-offset-4 hover:text-accent hover:decoration-accent"
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
                               transition={{ delay: 0.6 }}
@@ -200,7 +200,7 @@ export function SlideDeck() {
                           )}
                           {item.note && (
                             <motion.span
-                              className="block text-sm text-muted"
+                              className="block text-[0.95rem] text-muted"
                               initial={{ opacity: 0, y: 4 }}
                               animate={{ opacity: 1, y: 0 }}
                               transition={{ delay: reduced ? 0 : 0.55 + Math.min(0.8, item.text.length * 0.03), duration: 0.35 }}
@@ -215,17 +215,17 @@ export function SlideDeck() {
                 </ul>
               </div>
 
-              <div className="flex items-center justify-center rounded-2xl bg-paper/60 p-4 lg:col-span-6">
+              <div className="flex items-center justify-center rounded-sm border border-line p-4 lg:col-span-6">
                 <SlideDiagram kind={slide.diagram} shown={shown} accent={slide.accent} />
               </div>
             </div>
 
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="font-mono text-[0.68rem] text-muted">
+              <span className="font-mono text-[0.8rem] text-muted">
                 {shown}/{slide.items.length} drawn
               </span>
-              <span className={cn('flex items-center gap-1.5 font-mono text-[0.7rem]', complete ? 'text-cobalt-deep' : 'text-ink/70')}>
-                <span className={cn('size-1.5 rounded-full', complete ? 'bg-cobalt' : 'animate-pulse bg-tangerine')} aria-hidden />
+              <span className={cn('flex items-center gap-1.5 font-mono text-[0.8rem]', complete ? 'text-accent' : 'text-ink/70')}>
+                <span className={cn('h-px w-3', complete ? 'bg-accent' : 'bg-ink/40')} aria-hidden />
                 {hint}
               </span>
             </div>
@@ -245,7 +245,7 @@ export function SlideDeck() {
               onClick={() => dispatch({ type: 'goto', index: i })}
               aria-label={`Slide ${i + 1}: ${s.title}`}
               aria-current={i === index ? 'step' : undefined}
-              className={cn('h-2 rounded-full transition-all duration-300', i === index ? 'w-8 bg-ink' : 'w-2 bg-ink/20 hover:bg-ink/40')}
+              className={cn('h-4 bg-clip-content py-[7px] transition-all duration-500', i === index ? 'w-8 bg-accent' : 'w-4 bg-ink/25 hover:bg-ink/50')}
             />
           ))}
         </div>
@@ -253,14 +253,14 @@ export function SlideDeck() {
           <button
             onClick={() => dispatch({ type: 'all' })}
             disabled={complete}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted transition-colors hover:text-ink disabled:opacity-40"
           >
             <ListChecks className="size-4" aria-hidden /> Draw all
           </button>
-          <button onClick={prev} className="grid size-9 place-items-center rounded-full border border-line bg-card hover:border-ink" aria-label="Previous point or slide">
+          <button onClick={prev} className="grid size-9 place-items-center rounded-sm border border-line text-ink/80 transition-colors hover:border-ink/60 hover:text-ink" aria-label="Previous point or slide">
             <ChevronLeft className="size-4" aria-hidden />
           </button>
-          <button onClick={next} className="grid size-9 place-items-center rounded-full bg-ink text-paper hover:bg-cobalt" aria-label="Next point or slide">
+          <button onClick={next} className="grid size-9 place-items-center rounded-sm border border-ink/70 text-ink transition-colors hover:border-accent hover:text-accent" aria-label="Next point or slide">
             <ChevronRight className="size-4" aria-hidden />
           </button>
         </div>

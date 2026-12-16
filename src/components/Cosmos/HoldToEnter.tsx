@@ -40,10 +40,13 @@ const GEARS: GearSpec[] = [
   { x: 182, y: 140, r: 52, teeth: 18, dir: 1 },
 ]
 
-function Gear({ g, angle }: { g: GearSpec; angle: number }) {
+const gearTransform = (g: GearSpec, angle: number) => `translate(${g.x} ${g.y}) rotate(${((angle * 150) / g.r) * g.dir})`
+
+/** Drawn once; the preloader's frame loop turns it by writing its transform directly. */
+function Gear({ g, gRef }: { g: GearSpec; gRef: (el: SVGGElement | null) => void }) {
   const spokes = g.r > 100 ? 3 : 4
   return (
-    <g transform={`translate(${g.x} ${g.y}) rotate(${((angle * 150) / g.r) * g.dir})`}>
+    <g ref={gRef} transform={gearTransform(g, 0)}>
       <path d={gearPath(g.r, g.teeth, Math.max(6, g.r * 0.08))} fill="none" stroke="currentColor" strokeWidth="1" />
       <circle r={g.r * 0.78} fill="none" stroke="currentColor" strokeWidth="0.75" />
       <circle r={g.r * 0.16} fill="none" stroke="currentColor" strokeWidth="1" />
@@ -71,9 +74,16 @@ function Gear({ g, angle }: { g: GearSpec; angle: number }) {
  * Let go early and it unwinds.
  */
 export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () => void }) {
-  const [load, setLoad] = useState(0)
-  const [hold, setHold] = useState(0)
-  const [angle, setAngle] = useState(0)
+  // React only hears about the coarse steps (loading %, which narration lines show); the gears and rings
+  // are written straight to the SVG every frame, so holding doesn't re-render the whole preloader 60 times a second.
+  const [loadPct, setLoadPct] = useState(0)
+  const [ready, setReady] = useState(false)
+  const [lines, setLines] = useState(0)
+  const [idle, setIdle] = useState(true)
+  const gears = useRef<(SVGGElement | null)[]>([])
+  const loadArc = useRef<SVGCircleElement>(null)
+  const holdArc = useRef<SVGCircleElement>(null)
+  const holdGlow = useRef<SVGCircleElement>(null)
   const holding = useRef(false)
   const fired = useRef(false)
   const state = useRef({ load: 0, hold: 0, angle: 0, loaded })
@@ -94,9 +104,15 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
       if (ready && holding.current) s.hold = Math.min(1, s.hold + dt / HOLD_SECONDS)
       else s.hold = Math.max(0, s.hold - dt / 0.9)
       s.angle += dt * 7 * (1 + s.hold * s.hold * 14)
-      setLoad(s.load)
-      setHold(s.hold)
-      setAngle(s.angle)
+      GEARS.forEach((g, i) => gears.current[i]?.setAttribute('transform', gearTransform(g, s.angle)))
+      loadArc.current?.setAttribute('stroke-dasharray', `${s.load * RING_C} ${RING_C}`)
+      const dash = `${s.hold * RING_C} ${RING_C}`
+      holdArc.current?.setAttribute('stroke-dasharray', dash)
+      holdGlow.current?.setAttribute('stroke-dasharray', dash)
+      setLoadPct(Math.round(s.load * 100))
+      setReady(ready)
+      setLines(LINES.filter((l) => s.hold >= l.at).length)
+      setIdle(s.hold < 0.04)
       if (s.hold >= 1 && !fired.current) {
         fired.current = true
         onEnter()
@@ -129,8 +145,7 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
     }
   }, [])
 
-  const ready = load >= 1
-  const shown = LINES.filter((l) => hold >= l.at)
+  const shown = LINES.slice(0, lines)
 
   return (
     <motion.div
@@ -138,7 +153,8 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
       style={{ cursor: ready ? 'pointer' : 'progress' }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.25, filter: 'blur(16px)', transition: { duration: 0.9, ease: EASE } }}
+      // No blur on the way out: a full-screen filter over the first frames of the bang is what made it stutter.
+      exit={{ opacity: 0, scale: 1.18, transition: { duration: 0.7, ease: EASE } }}
       transition={{ duration: 1.2 }}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button')) return
@@ -152,7 +168,7 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
     >
       {/* Clockwork, centred on the singularity */}
       <svg
-        className="pointer-events-none absolute top-1/2 left-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 text-[rgb(214_200_255/0.13)] max-md:h-[460px] max-md:w-[460px]"
+        className="pointer-events-none absolute top-1/2 left-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 text-[rgb(196_170_131/0.16)] max-md:h-[460px] max-md:w-[460px]"
         viewBox="-320 -320 640 640"
         aria-hidden
       >
@@ -162,28 +178,40 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
           transition={{ duration: 1.6, ease: EASE }}
         >
           {GEARS.map((g, i) => (
-            <Gear key={i} g={g} angle={angle} />
+            <Gear key={i} g={g} gRef={(el) => (gears.current[i] = el)} />
           ))}
         </motion.g>
         {/* Loading track and arc, then the hold arc */}
-        <circle r={RING_R} fill="none" stroke="rgb(255 255 255 / 0.12)" strokeWidth="1" />
+        <circle r={RING_R} fill="none" stroke="rgb(236 229 216 / 0.1)" strokeWidth="1" />
         <circle
+          ref={loadArc}
           r={RING_R}
           fill="none"
-          stroke="rgb(255 255 255 / 0.55)"
+          stroke="rgb(236 229 216 / 0.45)"
           strokeWidth="1"
-          strokeDasharray={`${load * RING_C} ${RING_C}`}
+          strokeDasharray={`0 ${RING_C}`}
+          transform="rotate(-90)"
+        />
+        {/* A wide faint stroke under the arc stands in for a drop-shadow filter, which repaints every frame. */}
+        <circle
+          ref={holdGlow}
+          r={RING_R}
+          fill="none"
+          stroke="rgb(196 170 131 / 0.14)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={`0 ${RING_C}`}
           transform="rotate(-90)"
         />
         <circle
+          ref={holdArc}
           r={RING_R}
           fill="none"
-          stroke="#fff"
-          strokeWidth="2.5"
+          stroke="#ece5d8"
+          strokeWidth="1.5"
           strokeLinecap="round"
-          strokeDasharray={`${hold * RING_C} ${RING_C}`}
+          strokeDasharray={`0 ${RING_C}`}
           transform="rotate(-90)"
-          style={{ filter: 'drop-shadow(0 0 6px rgb(190 170 255 / 0.9))' }}
         />
       </svg>
 
@@ -193,10 +221,10 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
           {!ready && (
             <motion.p
               key="loading"
-              className="font-hud text-[0.7rem] tracking-[0.3em] text-white/50 uppercase tabular-nums"
-              exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
+              className="text-[0.95rem] text-muted tabular-nums"
+              exit={{ opacity: 0, y: -6 }}
             >
-              Loading {String(Math.round(load * 100)).padStart(3, '0')}%
+              Loading {loadPct}%
             </motion.p>
           )}
         </AnimatePresence>
@@ -205,25 +233,25 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
             {shown.map((l, i) => (
               <motion.p
                 key={l.text}
-                className={`font-ui text-[clamp(1rem,1.45vw,1.3rem)] leading-snug font-medium tracking-tight ${i === shown.length - 1 ? 'text-white' : 'text-white/45'}`}
-                initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                className={`text-[clamp(1rem,1.4vw,1.25rem)] leading-snug font-light tracking-[-0.01em] ${i === shown.length - 1 ? 'text-ink' : 'text-muted/70'}`}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, ease: EASE }}
               >
                 {l.text}
               </motion.p>
             ))}
             <AnimatePresence>
-              {hold < 0.04 && (
+              {idle && (
                 <motion.div
                   className="pt-3"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6, filter: 'blur(6px)' }}
+                  exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.6, ease: EASE }}
                 >
-                  <p className="shimmer-text font-ui text-[clamp(1.15rem,1.7vw,1.5rem)] font-semibold tracking-tight">Press and hold</p>
-                  <p className="mt-2 font-hud text-[0.66rem] tracking-[0.16em] text-white/45 uppercase [@media(hover:none)]:hidden">or hold the space bar</p>
+                  <p className="text-[clamp(1.1rem,1.6vw,1.4rem)] font-normal tracking-[-0.01em] text-ink">Press and hold</p>
+                  <p className="mt-2 text-[0.95rem] text-muted [@media(hover:none)]:hidden">or hold the space bar</p>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -231,7 +259,7 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
         )}
       </div>
 
-      {/* .glass sets position: relative, so the placement lives on a wrapper */}
+      
       <div className="absolute inset-x-0 bottom-[22px] flex justify-center">
         <button
           type="button"
@@ -240,7 +268,7 @@ export function HoldToEnter({ loaded, onEnter }: { loaded: boolean; onEnter: () 
             fired.current = true
             onEnter()
           }}
-          className="glass rounded-full px-4 py-1.5 font-hud text-[0.66rem] tracking-[0.18em] text-white/70 uppercase transition-colors hover:text-white"
+          className="link-underline py-2 text-[0.95rem] text-ink/70 transition-colors hover:text-ink"
         >
           Skip intro
         </button>

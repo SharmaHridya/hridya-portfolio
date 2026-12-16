@@ -15,12 +15,13 @@ const OFFSCREEN = { x: 900, y: 540 }
 type Pt = { x: number; y: number }
 type Stroke = { color: string; width: number; pts: Pt[] }
 
-// Visitor inks: the site's accents, plus a wide translucent highlighter.
+// Visitor inks: the palette's ivory, brass and graphite, plus a wide translucent brass highlighter.
+// Values are CSS variables, so they're always applied through `style` (SVG attributes don't resolve var()).
 const INKS = [
-  { name: 'Cobalt pen', color: '#3657D6', width: 3 },
-  { name: 'Tangerine pen', color: '#F28B54', width: 3 },
-  { name: 'Ink pen', color: '#202124', width: 2.5 },
-  { name: 'Highlighter', color: 'rgba(242, 201, 76, 0.55)', width: 16 },
+  { name: 'Ivory pen', color: 'var(--color-ink)', width: 2.5 },
+  { name: 'Brass pen', color: 'var(--color-accent)', width: 3 },
+  { name: 'Graphite pen', color: 'var(--color-muted)', width: 3 },
+  { name: 'Highlighter', color: 'color-mix(in srgb, var(--color-accent) 30%, transparent)', width: 16 },
 ]
 type Seg = { kind: 'move'; start: number; dur: number; from: Pt; to: Pt } | { kind: 'draw'; start: number; dur: number; step: number }
 
@@ -189,14 +190,14 @@ export function DoodleBoard() {
 
   return (
     <figure ref={box} className="mt-12">
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <span className="label">Fig. 02 — a note, written live</span>
-        <span className="font-mono text-[0.68rem] text-muted" aria-live="polite">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <span className="label">A note, written live</span>
+        <span className="font-mono text-[0.8rem] text-muted" aria-live="polite">
           {drawMode ? 'Your turn: draw anywhere on the page' : done ? 'Done. Want to add something?' : sizes && inView ? 'writing…' : t > 0 ? 'paused' : ''}
         </span>
       </div>
 
-      <div className="relative overflow-hidden rounded-[22px] border border-line bg-[#fffdf7] shadow-[0_30px_60px_-40px_rgba(32,33,36,0.35)]">
+      <div className="relative overflow-hidden rounded-sm border border-line bg-paper-deep">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
@@ -209,13 +210,13 @@ export function DoodleBoard() {
           onPointerUp={onUp}
           onPointerCancel={onUp}
         >
-          {/* Ruled notebook paper */}
+          {/* Ruled notebook paper, in warm graphite: faint ivory rules, a brass margin, punched holes. */}
           {Array.from({ length: 7 }, (_, i) => (
-            <line key={i} x1={0} x2={W} y1={40 + i * 60} y2={40 + i * 60} stroke="#3657D6" strokeOpacity={0.12} />
+            <line key={i} x1={0} x2={W} y1={40 + i * 60} y2={40 + i * 60} style={{ stroke: 'var(--color-ink)' }} strokeOpacity={0.07} />
           ))}
-          <line x1={46} x2={46} y1={0} y2={H} stroke="#F28B54" strokeOpacity={0.45} />
+          <line x1={46} x2={46} y1={0} y2={H} style={{ stroke: 'var(--color-accent)' }} strokeOpacity={0.35} />
           {[90, 220, 350].map((y) => (
-            <circle key={y} cx={20} cy={y} r={7} fill="#F0EEE6" stroke="#E5E5E0" />
+            <circle key={y} cx={20} cy={y} r={7} style={{ fill: 'var(--color-paper)', stroke: 'var(--color-line)' }} />
           ))}
 
           <defs>
@@ -240,7 +241,7 @@ export function DoodleBoard() {
                   x={s.x}
                   y={s.y}
                   fontSize={s.size}
-                  fill={s.color}
+                  style={{ fill: s.color }}
                   fontFamily="'Caveat Variable', cursive"
                   fontWeight={500}
                   clipPath={`url(#${uid}-clip-${i})`}
@@ -259,7 +260,7 @@ export function DoodleBoard() {
                 }}
                 d={s.d}
                 fill="none"
-                stroke={s.color}
+                style={{ stroke: s.color }}
                 strokeWidth={s.width ?? 2.5}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -275,7 +276,7 @@ export function DoodleBoard() {
               key={`u-${i}`}
               d={st.pts.map((p, j) => `${j ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')}
               fill="none"
-              stroke={st.color}
+              style={{ stroke: st.color }}
               strokeWidth={st.width}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -286,7 +287,7 @@ export function DoodleBoard() {
         </svg>
       </div>
 
-      <figcaption className="mt-4 flex flex-wrap items-center gap-2">
+      <figcaption className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3">
         <button
           onClick={() => {
             setDrawMode(false)
@@ -294,7 +295,7 @@ export function DoodleBoard() {
             setT(0)
             setRun((r) => r + 1)
           }}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-ink"
+          className="inline-flex items-center gap-1.5 rounded-sm border border-line px-3 py-1.5 text-sm text-ink/85 transition-colors hover:border-muted hover:text-ink"
         >
           <RotateCcw className="size-3.5" aria-hidden /> Replay
         </button>
@@ -303,14 +304,14 @@ export function DoodleBoard() {
           aria-pressed={drawMode}
           disabled={!done}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors disabled:opacity-40',
-            drawMode ? 'bg-cobalt text-paper' : 'bg-ink text-paper hover:bg-cobalt',
+            'inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-sm transition-colors disabled:opacity-40',
+            drawMode ? 'border-accent bg-accent text-paper' : 'border-ink bg-ink text-paper enabled:hover:border-cobalt-deep enabled:hover:bg-cobalt-deep',
           )}
         >
           <PenLine className="size-3.5" aria-hidden /> {drawMode ? 'Done drawing' : 'Your turn: doodle'}
         </button>
         {drawMode && (
-          <div className="flex items-center gap-1.5 rounded-full border border-line bg-card px-2 py-1" role="radiogroup" aria-label="Ink">
+          <div className="flex items-center gap-1 border-l border-line pl-3" role="radiogroup" aria-label="Ink">
             {INKS.map((k, i) => (
               <button
                 key={k.name}
@@ -319,9 +320,12 @@ export function DoodleBoard() {
                 aria-label={k.name}
                 title={k.name}
                 onClick={() => setInk(i)}
-                className={cn('grid size-6 place-items-center rounded-full transition-transform', ink === i ? 'scale-110 ring-2 ring-ink ring-offset-1' : 'hover:scale-110')}
+                className={cn(
+                  'grid size-7 place-items-center rounded-sm border transition-colors',
+                  ink === i ? 'border-muted' : 'border-transparent hover:border-line',
+                )}
               >
-                <span className={cn('block rounded-full', i === 3 ? 'h-2 w-4' : 'size-3.5')} style={{ background: k.color }} />
+                <span className={cn('block', i === 3 ? 'h-2 w-4' : 'size-3 rounded-full')} style={{ background: k.color }} />
               </button>
             ))}
           </div>
@@ -330,11 +334,11 @@ export function DoodleBoard() {
           <>
             <button
               onClick={() => setStrokes((s) => s.slice(0, -1))}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted hover:text-ink"
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm text-muted transition-colors hover:text-ink"
             >
               <Undo2 className="size-3.5" aria-hidden /> Undo
             </button>
-            <button onClick={() => setStrokes([])} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted hover:text-ink">
+            <button onClick={() => setStrokes([])} className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm text-muted transition-colors hover:text-ink">
               <Eraser className="size-3.5" aria-hidden /> Clear my doodles
             </button>
           </>
@@ -344,18 +348,18 @@ export function DoodleBoard() {
   )
 }
 
-/** A pencil whose graphite tip sits at (x, y). Lifted between strokes, so it rises and its shadow softens. */
+/** A brass pencil whose graphite tip sits at (x, y). Lifted between strokes, so it rises and its contact mark fades. */
 function Pencil({ x, y, lifted }: Pt & { lifted: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`} pointerEvents="none" aria-hidden>
-      <ellipse cx={lifted ? 16 : 7} cy={lifted ? 10 : 4} rx={10} ry={3.5} fill="#202124" opacity={lifted ? 0.07 : 0.16} />
+      <ellipse cx={lifted ? 16 : 7} cy={lifted ? 10 : 4} rx={10} ry={3.5} style={{ fill: 'var(--color-paper)' }} opacity={lifted ? 0.35 : 0.7} />
       <g transform={`rotate(32) translate(0 ${lifted ? -8 : 0})`}>
-        <path d="M0 0 L-5.5 -17 L5.5 -17 Z" fill="#E9C9A2" />
-        <path d="M0 0 L-1.9 -5.8 L1.9 -5.8 Z" fill="#202124" />
-        <rect x={-5.5} y={-98} width={11} height={81} fill="#3657D6" />
-        <rect x={-5.5} y={-98} width={3.5} height={81} fill="#fff" opacity={0.2} />
-        <rect x={-6} y={-109} width={12} height={11} fill="#c9c9c4" />
-        <rect x={-6} y={-120} width={12} height={12} rx={3.5} fill="#F28B54" />
+        <path d="M0 0 L-5.5 -17 L5.5 -17 Z" style={{ fill: 'var(--color-lavender)' }} />
+        <path d="M0 0 L-1.9 -5.8 L1.9 -5.8 Z" style={{ fill: 'var(--color-paper)' }} />
+        <rect x={-5.5} y={-98} width={11} height={81} style={{ fill: 'var(--color-accent)' }} />
+        <rect x={-5.5} y={-98} width={3.5} height={81} style={{ fill: 'var(--color-ink)' }} opacity={0.18} />
+        <rect x={-6} y={-109} width={12} height={11} style={{ fill: 'var(--color-muted)' }} />
+        <rect x={-6} y={-120} width={12} height={12} rx={2} style={{ fill: 'var(--color-line)', stroke: 'var(--color-muted)' }} strokeWidth={1} />
       </g>
     </g>
   )

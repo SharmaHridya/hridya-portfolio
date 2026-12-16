@@ -40,14 +40,14 @@ export function HsnVisual() {
 
   return (
     <Frame title="hsn-matcher · classify" note="Illustrative">
-      <div className="flex h-full flex-col bg-paper p-4">
+      <div className="flex h-full flex-col p-4">
         <button
           onClick={() => setI((v) => (v + 1) % QUERIES.length)}
-          className="flex items-center gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-left text-[0.78rem] transition-colors hover:border-ink"
+          className="flex items-center gap-2 rounded-sm border border-line px-3 py-2.5 text-left text-[0.78rem] transition-colors hover:border-ink/60"
           aria-label="Try another example description"
         >
           <Search className="size-3.5 shrink-0 text-muted" aria-hidden />
-          <motion.span key={current.q} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 truncate">
+          <motion.span key={current.q} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="flex-1 truncate">
             {current.q}
           </motion.span>
           <span className="shrink-0 font-mono text-[0.58rem] text-muted">next ↻</span>
@@ -57,27 +57,26 @@ export function HsnVisual() {
           <span>embed</span>→<span>pgvector top-k</span>→<span>gate</span>→<span className="text-ink">LLM rerank</span>
         </div>
 
-        <ol className="mt-4 flex-1 space-y-2.5">
+        <ol className="mt-4 flex-1 border-t border-line">
           {current.results.map((r, k) => (
-            <li key={`${i}-${k}`} className={`rounded-lg border border-line bg-card p-2.5 ${r.w === 0 ? 'opacity-0' : ''}`}>
+            <li key={`${i}-${k}`} className={`border-b border-line py-2.5 ${r.w === 0 ? 'opacity-0' : ''}`}>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-[0.75rem] font-semibold">{r.code}</span>
+                <span className={`font-mono text-[0.75rem] font-medium ${k === 0 ? 'text-accent' : 'text-ink'}`}>{r.code}</span>
                 <span className="font-mono text-[0.58rem] text-muted">#{k + 1}</span>
               </div>
               <p className="truncate text-[0.68rem] text-ink/75">{r.label}</p>
-              <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-line">
+              <span className="mt-2 block h-px bg-line">
                 <motion.span
-                  className="block h-full rounded-full"
-                  style={{ background: k === 0 ? '#3657D6' : '#B6A6D9' }}
+                  className={`block h-px ${k === 0 ? 'bg-accent' : 'bg-ink/45'}`}
                   initial={{ width: 0 }}
                   animate={{ width: `${r.w * 100}%` }}
-                  transition={{ duration: 0.7, delay: k * 0.08 }}
+                  transition={{ duration: 0.8, delay: k * 0.08, ease: [0.16, 1, 0.3, 1] }}
                 />
               </span>
             </li>
           ))}
         </ol>
-        <p className="mt-3 font-mono text-[0.62rem] text-cobalt-deep" aria-live="polite">
+        <p className="mt-3 font-mono text-[0.62rem] text-muted" aria-live="polite">
           {current.verdict}
         </p>
       </div>

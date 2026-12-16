@@ -41,42 +41,38 @@ export function Workspace() {
   const github = useJson<GitHubData>('/api/github', { pollMs: 60_000, fallback: browserFallback })
 
   return (
-    <section id="workspace" aria-labelledby="workspace-title" className="border-t border-line bg-ink py-24 text-paper md:py-32"
-      // This section was drawn as the dark inverse of the page; on the night palette it swaps back so its parts keep their contrast.
-      style={{ '--color-ink': '#0d0b24', '--color-paper': '#ecebf8' } as React.CSSProperties}>
+    <section id="workspace" aria-labelledby="workspace-title" className="py-24 md:py-32">
       <div className="container-x">
-        <div className="[&_.label]:text-paper/60 [&_.bg-line]:bg-paper/15">
-          <SectionHeader
-            id="workspace-title"
-            number="04"
-            label="The open workspace"
-            title={
-              <>
-                Code, experiments and <span className="serif-italic text-lavender">everything in between.</span>
-              </>
-            }
-            intro={<p className="text-paper/70">Pulled live from GitHub and LeetCode. Commits refresh every minute while this tab is open.</p>}
-          />
-        </div>
+        <SectionHeader
+          id="workspace-title"
+          number="03"
+          label="Workspace"
+          title={
+            <>
+              Repositories, commits and <span className="serif-italic text-muted">LeetCode progress.</span>
+            </>
+          }
+          intro={<p>Pulled live from GitHub and LeetCode. Commits refresh every minute while this tab is open.</p>}
+        />
 
         {github.error && !github.data ? (
           <ErrorState message={github.error} onRetry={github.reload} dark />
         ) : (
-          <div className="grid gap-5 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8">
+          <div className="grid border-y border-line lg:grid-cols-12">
+            <div className="min-w-0 py-8 lg:col-span-8 lg:pr-10">
               <ContributionGraph data={github.data} loading={github.loading} />
             </div>
-            <div className="min-w-0 lg:col-span-4">
+            <div className="min-w-0 border-t border-line py-8 lg:col-span-4 lg:border-t-0 lg:border-l lg:pl-8">
               <CommitFeed data={github.data} loading={github.loading} updatedAt={github.updatedAt} error={github.error} />
             </div>
           </div>
         )}
 
-        <div className="mt-5">
+        <div className="border-b border-line py-10">
           <LeetCodePanel />
         </div>
 
-        <div className="mt-16">
+        <div className="mt-20">
           <RepoGrid data={github.data} loading={github.loading} />
         </div>
       </div>

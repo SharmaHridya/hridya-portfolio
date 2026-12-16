@@ -57,7 +57,7 @@ export const projects: Project[] = [
       'JWT access and refresh tokens, role-based access for customer and admin routes, and verified-purchase reviews',
     ],
     visual: 'cartverse',
-    accent: '#3657D6',
+    accent: '#D5E58A',
     links: [
       { label: 'Live demo', url: 'https://ecommerce-delta-rouge-32.vercel.app', kind: 'live' },
       { label: 'Frontend', url: 'https://github.com/SharmaHridya/Ecommerce-frontend', kind: 'github' },
@@ -125,7 +125,7 @@ export const projects: Project[] = [
       'Separate "Your posts" and community feeds, title search, reading time and dark mode',
     ],
     visual: 'inkwell',
-    accent: '#F28B54',
+    accent: '#D5E58A',
     links: [{ label: 'Source', url: 'https://github.com/SharmaHridya/BlogPost', kind: 'github' }],
     caseStudy: {
       overview: [
@@ -173,7 +173,7 @@ export const projects: Project[] = [
       'Intervention sandbox: tree canopy, cool roofs and surface albedo, estimated with a simple physics-inspired model',
     ],
     visual: 'heatmap',
-    accent: '#F28B54',
+    accent: '#D5E58A',
     links: [{ label: 'Source', url: 'https://github.com/SharmaHridya/BAH-DATA', kind: 'github' }],
     caseStudy: {
       overview: [
@@ -223,7 +223,7 @@ export const projects: Project[] = [
       'Says “unable to classify” below a similarity threshold, and flags near-ties as ambiguous',
     ],
     visual: 'hsn',
-    accent: '#B6A6D9',
+    accent: '#D5E58A',
     links: [
       { label: 'Live demo', url: 'https://hsnmatcher.netlify.app/', kind: 'live' },
       { label: 'Source', url: 'https://github.com/SharmaHridya/HSNMATCHER', kind: 'github' },
@@ -273,7 +273,7 @@ export const projects: Project[] = [
       'Every peer request and response is HMAC-signed and accepted only within a ±30 s window',
     ],
     visual: 'network',
-    accent: '#3657D6',
+    accent: '#D5E58A',
     facts: [
       { value: '~20 s', label: 'to detect a dead laptop' },
       { value: '0.85%', label: 'of a file re-sent after a 1% edit' },

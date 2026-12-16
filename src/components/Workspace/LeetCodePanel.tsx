@@ -5,10 +5,11 @@ import { LeetCodeIcon } from '../ui/BrandIcons'
 import { DarkSkeleton, ErrorState } from './States'
 import type { LeetCodeData } from './types'
 
+// One warm hue in three strengths (CSS variables, applied through `style`), so difficulty reads as weight, not colour.
 const DIFFICULTY = [
-  { key: 'easy', label: 'Easy', color: '#7fc8a9' },
-  { key: 'medium', label: 'Medium', color: '#F28B54' },
-  { key: 'hard', label: 'Hard', color: '#e2607a' },
+  { key: 'easy', label: 'Easy', color: 'color-mix(in srgb, var(--color-accent) 38%, transparent)' },
+  { key: 'medium', label: 'Medium', color: 'color-mix(in srgb, var(--color-accent) 68%, transparent)' },
+  { key: 'hard', label: 'Hard', color: 'var(--color-cobalt-deep)' },
 ] as const
 
 export function LeetCodePanel() {
@@ -17,16 +18,16 @@ export function LeetCodePanel() {
   if (error && !data) return <ErrorState message={error} onRetry={reload} dark />
 
   return (
-    <div className="rounded-[22px] border border-paper/15 bg-paper/[0.03] p-6 md:p-8">
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <a href={profile.links.leetcode} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3">
-          <LeetCodeIcon className="size-6 text-tangerine" />
+          <LeetCodeIcon className="size-5 text-muted transition-colors group-hover:text-ink" />
           <span>
-            <span className="block font-display text-xl font-semibold group-hover:text-tangerine">Problem-solving log</span>
-            <span className="font-mono text-xs text-paper/55">leetcode.com/u/{profile.leetcodeUser} ↗</span>
+            <span className="block font-display text-xl font-medium transition-colors group-hover:text-cobalt-deep">Problem-solving log</span>
+            <span className="font-mono text-[0.8rem] text-muted">leetcode.com/u/{profile.leetcodeUser} ↗</span>
           </span>
         </a>
-        <p className="font-mono text-[0.65rem] text-paper/50">live · refreshed every 10 min</p>
+        <p className="font-mono text-[0.8rem] text-muted">live · refreshed every 10 min</p>
       </div>
 
       {loading && !data ? (
@@ -36,51 +37,53 @@ export function LeetCodePanel() {
           <DarkSkeleton className="h-44" />
         </div>
       ) : data ? (
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="flex items-center gap-6 lg:col-span-4">
             <Donut data={data} />
             <ul className="flex-1 space-y-3">
               {DIFFICULTY.map((d) => (
                 <li key={d.key}>
-                  <div className="flex items-baseline justify-between font-mono text-xs">
-                    <span style={{ color: d.color }}>{d.label}</span>
-                    <span className="text-paper/70">
-                      <span className="text-paper">{data.solved[d.key]}</span> / {data.totals[d.key]}
+                  <div className="flex items-baseline justify-between font-mono text-[0.82rem]">
+                    <span className="flex items-center gap-2 text-ink/80">
+                      <span className="size-2 rounded-[1px]" style={{ background: d.color }} aria-hidden />
+                      {d.label}
+                    </span>
+                    <span className="text-muted">
+                      <span className="text-ink">{data.solved[d.key]}</span> / {data.totals[d.key]}
                     </span>
                   </div>
-                  <span className="mt-1 block h-1 overflow-hidden rounded-full bg-paper/10">
-                    <span className="block h-full rounded-full" style={{ width: `${(data.solved[d.key] / data.totals[d.key]) * 100}%`, background: d.color }} />
+                  <span className="mt-1.5 block h-[2px] overflow-hidden bg-line">
+                    <span className="block h-full" style={{ width: `${(data.solved[d.key] / data.totals[d.key]) * 100}%`, background: d.color }} />
                   </span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <dl className="grid grid-cols-2 gap-4 lg:col-span-3">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:col-span-3 lg:border-l lg:border-line lg:pl-8">
             <Stat label="contest rating" value={data.contest ? data.contest.rating.toLocaleString() : 'Unrated'} hint={data.contest ? `${data.contest.attended} contests · top ${data.contest.topPercentage}%` : 'no rated contests yet'} />
             <Stat label="global rank" value={`#${data.ranking.toLocaleString()}`} />
             <Stat label="current streak" value={`${data.streak}d`} />
             <Stat label="active days" value={data.activeDays} hint="this year" />
             <div className="col-span-2">
-              <dt className="font-mono text-[0.65rem] text-paper/55">languages</dt>
-              <dd className="mt-1 font-mono text-xs text-paper/85">{data.languages.map((l) => `${l.name} ${l.solved}`).join(' · ')}</dd>
+              <dt className="font-mono text-[0.8rem] text-muted">languages</dt>
+              <dd className="mt-1 font-mono text-[0.85rem] text-ink/85">{data.languages.map((l) => `${l.name} ${l.solved}`).join(' · ')}</dd>
             </div>
           </dl>
 
-          <div className="lg:col-span-5">
-            <p className="font-mono text-[0.65rem] text-paper/55">topics covered · problems solved</p>
-            <ul className="mt-3 flex flex-wrap gap-1.5">
+          <div className="lg:col-span-5 lg:border-l lg:border-line lg:pl-8">
+            <p className="font-mono text-[0.8rem] text-muted">topics covered · problems solved</p>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.95rem] leading-relaxed">
               {data.topics.slice(0, 22).map((t) => (
                 <li key={t.slug}>
                   <a
                     href={`https://leetcode.com/tag/${t.slug}/`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-paper/15 px-2.5 py-1 text-xs transition-colors hover:border-paper/50"
-                    style={{ background: `rgba(54,87,214,${Math.min(0.55, 0.06 + t.solved / 250)})` }}
+                    className="inline-flex items-baseline gap-1.5 text-ink/85 transition-colors hover:text-cobalt-deep"
                   >
-                    {t.name}
-                    <span className="font-mono text-[0.62rem] text-paper/60">{t.solved}</span>
+                    <span className="link-underline">{t.name}</span>
+                    <span className="font-mono text-[0.8rem] text-accent">{t.solved}</span>
                   </a>
                 </li>
               ))}
@@ -88,13 +91,13 @@ export function LeetCodePanel() {
           </div>
 
           <div className="lg:col-span-12">
-            <p className="font-mono text-[0.65rem] text-paper/55">recently accepted</p>
-            <ul className="mt-2 grid gap-px overflow-hidden rounded-xl border border-paper/10 bg-paper/10 sm:grid-cols-2 lg:grid-cols-4">
+            <p className="font-mono text-[0.8rem] text-muted">recently accepted</p>
+            <ul className="mt-3 divide-y divide-line border-y border-line">
               {data.recent.slice(0, 4).map((r) => (
-                <li key={r.url + r.date} className="bg-ink">
-                  <a href={r.url} target="_blank" rel="noopener noreferrer" className="block h-full px-4 py-3 transition-colors hover:bg-paper/5">
-                    <span className="line-clamp-1 text-sm">{r.title}</span>
-                    <time dateTime={r.date} className="font-mono text-[0.62rem] text-paper/50">
+                <li key={r.url + r.date}>
+                  <a href={r.url} target="_blank" rel="noopener noreferrer" className="group flex items-baseline justify-between gap-6 py-3">
+                    <span className="line-clamp-1 text-[0.95rem] text-ink/90 transition-colors group-hover:text-cobalt-deep">{r.title}</span>
+                    <time dateTime={r.date} className="shrink-0 font-mono text-[0.8rem] text-muted">
                       {timeAgo(r.date)}
                     </time>
                   </a>
@@ -111,9 +114,9 @@ export function LeetCodePanel() {
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
     <div>
-      <dt className="font-mono text-[0.65rem] text-paper/55">{label}</dt>
-      <dd className="font-display text-2xl font-semibold tabular-nums">{value}</dd>
-      {hint && <dd className="font-mono text-[0.6rem] text-paper/45">{hint}</dd>}
+      <dt className="font-mono text-[0.8rem] text-muted">{label}</dt>
+      <dd className="mt-0.5 font-display text-2xl font-normal tracking-[-0.02em] tabular-nums">{value}</dd>
+      {hint && <dd className="font-mono text-[0.8rem] text-muted">{hint}</dd>}
     </div>
   )
 }
@@ -124,9 +127,11 @@ function Donut({ data }: { data: LeetCodeData }) {
   let offset = 0
   return (
     <svg viewBox="0 0 120 120" className="size-32 shrink-0" role="img" aria-label={`${data.solved.all} of ${data.totals.all} problems solved`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(248,247,242,0.1)" strokeWidth="8" />
+      <circle cx="60" cy="60" r={r} fill="none" style={{ stroke: 'var(--color-line)' }} strokeWidth="5" />
       {DIFFICULTY.map((d) => {
         const len = (data.solved[d.key] / data.totals.all) * c
+        // A hairline gap between segments keeps neighbouring strengths of the same hue legible.
+        const dash = Math.max(0, len - 1.5)
         const el = (
           <circle
             key={d.key}
@@ -134,9 +139,9 @@ function Donut({ data }: { data: LeetCodeData }) {
             cy="60"
             r={r}
             fill="none"
-            stroke={d.color}
-            strokeWidth="8"
-            strokeDasharray={`${len} ${c - len}`}
+            style={{ stroke: d.color }}
+            strokeWidth="5"
+            strokeDasharray={`${dash} ${c - dash}`}
             strokeDashoffset={-offset}
             transform="rotate(-90 60 60)"
           />
@@ -144,10 +149,10 @@ function Donut({ data }: { data: LeetCodeData }) {
         offset += len
         return el
       })}
-      <text x="60" y="60" textAnchor="middle" fill="#F8F7F2" fontFamily="Space Grotesk Variable" fontSize="26" fontWeight="600">
+      <text x="60" y="62" textAnchor="middle" style={{ fill: 'var(--color-ink)' }} fontFamily="Geist Variable, sans-serif" fontSize="26" fontWeight="400" letterSpacing="-0.5">
         {data.solved.all}
       </text>
-      <text x="60" y="76" textAnchor="middle" fill="rgba(248,247,242,0.55)" fontFamily="JetBrains Mono Variable" fontSize="8">
+      <text x="60" y="77" textAnchor="middle" style={{ fill: 'var(--color-muted)' }} fontFamily="IBM Plex Mono, monospace" fontSize="10">
         solved
       </text>
     </svg>

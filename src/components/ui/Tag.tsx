@@ -1,9 +1,15 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../utils/format'
 
+/** A plain metadata word. Consecutive tags are separated by a quiet middle dot rather than boxed as pills. */
 export function Tag({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[0.7rem] text-ink/80', className)}>
+    <span
+      className={cn(
+        "inline-flex items-center font-mono text-[0.8rem] text-muted not-first:before:mr-2 not-first:before:text-line not-first:before:content-['·']",
+        className,
+      )}
+    >
       {children}
     </span>
   )
@@ -12,27 +18,25 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
 /** Marks content that is a placeholder or sample, so nothing unverified reads as fact. */
 export function DraftBadge({ children = 'Draft · to be written', className }: { children?: ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-sm border border-dashed border-tangerine px-1.5 py-px font-mono text-[0.62rem] uppercase tracking-wider text-[#a2491a]',
-        className,
-      )}
-    >
-      ✎ {children}
+    <span className={cn('inline-flex items-center gap-1.5 border-b border-dashed border-accent/50 pb-px font-mono text-[0.8rem] text-accent', className)}>
+      <span aria-hidden>✎</span> {children}
     </span>
   )
 }
 
+// Statuses differ by tone of the one accent and the ink, never by hue.
 const STATUS_STYLES: Record<string, string> = {
-  LEARNING: 'bg-cobalt/10 text-cobalt-deep',
-  EXPERIMENTING: 'bg-tangerine/15 text-[#a2491a]',
-  EXPLORING: 'bg-lavender/20 text-lavender',
+  LEARNING: 'text-accent',
+  EXPERIMENTING: 'text-ink/85',
+  EXPLORING: 'text-muted',
 }
 
+/** A status word in sentence case ("Learning"), toned by the accent; the data keeps its uppercase keys. */
 export function StatusPill({ status }: { status: string }) {
   return (
-    <span className={cn('rounded-full px-2 py-0.5 font-mono text-[0.62rem] tracking-wider', STATUS_STYLES[status] ?? 'bg-line')}>
-      {status}
+    <span className={cn('inline-flex items-center gap-1.5 font-mono text-[0.8rem]', STATUS_STYLES[status] ?? 'text-muted')}>
+      <span aria-hidden className="h-px w-3 bg-current opacity-60" />
+      {status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
   )
 }

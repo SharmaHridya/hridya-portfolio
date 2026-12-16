@@ -15,7 +15,7 @@ export const slides: Slide[] = [
   {
     kicker: 'The problem',
     title: 'Finding the lowest point',
-    accent: '#3657D6',
+    accent: 'var(--color-accent)',
     diagram: 'valley',
     items: [
       { text: 'A model makes guesses', note: 'ŷ = θ₀ + θ₁·x' },
@@ -26,7 +26,7 @@ export const slides: Slide[] = [
   {
     kicker: 'The idea',
     title: 'Feel the slope, step downhill',
-    accent: '#F28B54',
+    accent: 'var(--color-cobalt-deep)',
     diagram: 'slope',
     items: [
       { text: 'Start anywhere', note: 'θ = 0 is fine' },
@@ -37,7 +37,7 @@ export const slides: Slide[] = [
   {
     kicker: 'The catch',
     title: 'Step size is everything',
-    accent: '#B6A6D9',
+    accent: 'var(--color-lavender)',
     diagram: 'stepsize',
     items: [
       { text: 'Too small: it crawls', note: 'hundreds of tiny steps' },
@@ -48,7 +48,7 @@ export const slides: Slide[] = [
   {
     kicker: 'The loop',
     title: 'Repeat until it stops moving',
-    accent: '#202124',
+    accent: 'var(--color-ink)',
     diagram: 'repeat',
     items: [
       { text: 'Each step lowers the cost' },
