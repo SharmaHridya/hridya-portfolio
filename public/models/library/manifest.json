@@ -1,0 +1,27 @@
+{
+ "books": {
+  "scale": 2.0
+ },
+ "lightmaps": {
+  "cases": {
+   "file": "lm/cases.webp",
+   "scale": 3.5192
+  },
+  "ext_facade": {
+   "file": "lm/ext_facade.webp",
+   "scale": 2.975
+  },
+  "ext_ground": {
+   "file": "lm/ext_ground.webp",
+   "scale": 2.6476
+  },
+  "furniture": {
+   "file": "lm/furniture.webp",
+   "scale": 15.0628
+  },
+  "shell": {
+   "file": "lm/shell.webp",
+   "scale": 14.7697
+  }
+ }
+}

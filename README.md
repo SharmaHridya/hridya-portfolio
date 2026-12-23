@@ -12,6 +12,26 @@ npm run dev        # http://localhost:5173 — the /api functions run inside the
 npm run build      # type-check + production build into dist/
 ```
 
+## The Living Library (`/library`)
+
+A 3D version of the portfolio: visitors walk up to a small library, go in through its doors and look around the reading room. It is built with React Three Fiber, Drei, GSAP and Zustand, and the code lives in `src/library/`.
+
+- **Nothing is gated.** Press `I` (or use the top-right button) for the Quick Portfolio Index. `/library?lite` is a text-only version, shown automatically when WebGL is unavailable.
+- **Controls:** drag to look, WASD or the arrow keys to walk, `Esc` to close things, `?` for help.
+- **Content** is read only from `src/data/`, so editing those files updates both versions.
+
+**World.** `public/models/library/world.glb` is modelled in Blender with its lighting baked into the lightmaps in `lm/`. `world/layout.gen.json` holds the walkable floor, furniture outlines and named markers exported with it.
+
+**Characters**
+
+| Character | File | What they do |
+|---|---|---|
+| Hridya | `public/models/characters/hridya.glb` | Reads at the front desk, looks up and greets the visitor with five choices (`characters/DeskHridya.tsx`) |
+| Researcher | `public/models/characters/researcher.glb` | Plays white at the chess table (`characters/Npc.tsx`) |
+| Reader | `public/models/characters/reader.glb` | Plays black at the chess table (`characters/Npc.tsx`) |
+
+The models are compressed with meshopt. Compress new exports the same way before adding them.
+
 ## Editing content
 
 All content lives in `src/data/`. Components never need to change to update text.
