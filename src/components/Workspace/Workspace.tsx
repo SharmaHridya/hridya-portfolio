@@ -12,7 +12,7 @@ import type { GitHubData } from './types'
  * If the serverless endpoint is unavailable (e.g. a static preview), read public data straight
  * from the GitHub REST API. No token is ever used in the browser.
  */
-async function browserFallback(): Promise<GitHubData> {
+export async function browserFallback(): Promise<GitHubData> {
   const base = `https://api.github.com/users/${profile.githubUser}`
   const [user, repos] = await Promise.all([fetch(base).then((r) => r.json()), fetch(`${base}/repos?per_page=100&sort=pushed`).then((r) => r.json())])
   if (!Array.isArray(repos)) throw new Error('GitHub rate limit reached')

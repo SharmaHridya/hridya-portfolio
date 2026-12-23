@@ -12,8 +12,26 @@ import Home from './pages/Home/Home'
 const ProjectDetails = lazy(() => import('./pages/ProjectDetails/ProjectDetails'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Origins = lazy(() => import('./pages/Origins'))
+// The Living Library: a full-screen 3D route outside the site shell (its own controls, no smooth scroll).
+const LibraryPage = lazy(() => import('./library/LibraryPage'))
 
 export default function App() {
+  return (
+    <Routes>
+      <Route
+        path="/library"
+        element={
+          <Suspense fallback={<div className="fixed inset-0 bg-[#241c16]" />}>
+            <LibraryPage />
+          </Suspense>
+        }
+      />
+      <Route path="*" element={<Site />} />
+    </Routes>
+  )
+}
+
+function Site() {
   useEffect(() => startSmoothScroll(), [])
 
   return (

@@ -1,0 +1,201 @@
+/* The Living Library: overlays drawn over the 3D room. */
+
+.lib-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 40%, #3a2e24 0%, #241c16 55%, #18130f 100%);
+  color: #2c2a26;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lib-root canvas {
+  touch-action: none;
+}
+
+/* Parchment theme: re-points the site's colour tokens so existing components (the contact form) read as ink on paper. */
+.lib-paper {
+  --color-paper: #f6eedd;
+  --color-paper-deep: #ece0c6;
+  --color-card: #efe4cc;
+  --color-ink: #2c2a26;
+  --color-muted: #6b6457;
+  --color-line: #d8c9a8;
+  --color-accent: #33493a;
+  --color-cobalt: #33493a;
+  --color-cobalt-deep: #4a6650;
+  --color-tangerine: #b9693f;
+  --color-lavender: #8a6a3f;
+  background: #f6eedd;
+  color: #2c2a26;
+}
+
+/* Screen theme: the workstation monitor keeps the site's original graphite palette. */
+.lib-screen {
+  background: #151618;
+  color: #e7e4db;
+}
+
+.lib-card {
+  border-radius: 18px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 18px 50px -18px rgba(20, 12, 6, 0.55),
+    0 2px 6px rgba(20, 12, 6, 0.18);
+}
+
+.lib-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.7rem 1.15rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition:
+    transform 0.2s var(--ease-out-expo),
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.lib-btn:hover {
+  transform: translateY(-1px);
+}
+.lib-btn:active {
+  transform: translateY(1px);
+}
+.lib-btn:focus-visible,
+.lib-icon-btn:focus-visible,
+.lib-link:focus-visible {
+  outline: 2px solid #b9693f;
+  outline-offset: 3px;
+}
+.lib-btn-primary {
+  background: #33493a;
+  color: #f6eedd;
+  box-shadow: 0 6px 16px -8px rgba(30, 45, 35, 0.8);
+}
+.lib-btn-primary:hover {
+  background: #3d5645;
+}
+.lib-btn-ghost {
+  background: rgba(51, 73, 58, 0.08);
+  color: #33493a;
+}
+.lib-btn-ghost:hover {
+  background: rgba(51, 73, 58, 0.14);
+}
+
+.lib-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: rgba(246, 238, 221, 0.92);
+  color: #33493a;
+  box-shadow: 0 6px 18px -8px rgba(20, 12, 6, 0.6);
+  transition:
+    transform 0.2s var(--ease-out-expo),
+    background-color 0.2s;
+}
+.lib-icon-btn:hover {
+  transform: translateY(-1px);
+  background: #fffaf0;
+}
+
+.lib-link {
+  color: #33493a;
+  text-decoration: underline;
+  text-decoration-color: rgba(51, 73, 58, 0.35);
+  text-underline-offset: 3px;
+}
+.lib-link:hover {
+  text-decoration-color: #b9693f;
+  color: #7a3b2a;
+}
+
+.lib-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(51, 73, 58, 0.1);
+  color: #33493a;
+}
+.lib-tag-draft {
+  background: rgba(185, 105, 63, 0.14);
+  color: #8a4a2a;
+}
+
+.lib-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a6a3f;
+}
+
+.lib-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+/* Notebook pages in the research corner. */
+.lib-notebook {
+  background-color: #f8f1e2;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(74, 102, 80, 0.14) 27px, rgba(74, 102, 80, 0.14) 28px);
+  border-left: 3px solid rgba(185, 105, 63, 0.35);
+}
+
+.lib-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(51, 73, 58, 0.35) transparent;
+}
+
+/* Overlay enter/leave. */
+.lib-fade {
+  transition:
+    opacity 0.6s var(--ease-out-expo),
+    transform 0.6s var(--ease-out-expo);
+}
+.lib-fade[data-show='false'] {
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  pointer-events: none;
+}
+
+.lib-drawer {
+  transition:
+    transform 0.55s var(--ease-out-expo),
+    opacity 0.4s;
+}
+.lib-drawer[data-show='false'] {
+  transform: translateX(calc(100% + 32px));
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 767px) {
+  .lib-drawer[data-show='false'] {
+    transform: translateY(calc(100% + 32px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-fade,
+  .lib-drawer,
+  .lib-btn,
+  .lib-icon-btn {
+    transition: none !important;
+  }
+}
