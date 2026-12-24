@@ -6,7 +6,7 @@ import { useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
 import { INDEX_ITEMS, ZoneContent } from './content'
 
-const isCoarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+export const isCoarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ export function IntroCard() {
           Quick Portfolio Index
         </button>
       </div>
-      <p className="mt-4 text-[0.8rem] text-[#6b6457]">{isCoarse() ? 'Tap the floor to walk. Drag to look around.' : 'Click the floor or use WASD to walk. Press Esc to skip.'}</p>
+      <p className="mt-4 text-[0.8rem] text-[#6b6457]">{isCoarse() ? 'Use the joystick to walk. Drag to look around.' : 'Use WASD to walk and drag to look. Press Esc to skip.'}</p>
     </div>
   )
 }
@@ -269,13 +269,17 @@ export function HelpCard() {
 
 /** On-screen joystick for touch devices. Writes a screen-space vector to the store. */
 export function Joystick() {
-  const intro = useLibrary((s) => s.intro)
-  const zone = useLibrary((s) => s.zone)
+  // Only while there is walking to do: not on the way in, nor while Hridya is talking or a shelf is open.
+  const walking = useLibrary((s) => s.entry === 'inside' && !s.zone && s.greeting !== 'approaching' && s.greeting !== 'talking')
   const setJoystick = useLibrary((s) => s.setJoystick)
   const knob = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
   const [coarse] = useState(isCoarse)
-  if (!coarse || intro || zone) return null
+  // Hidden mid-push, it never gets its pointerup, so let go for the visitor.
+  useEffect(() => {
+    if (!walking) setJoystick(0, 0)
+  }, [walking, setJoystick])
+  if (!coarse || !walking) return null
   const R = 44
   const update = (e: React.PointerEvent) => {
     const b = base.current!.getBoundingClientRect()
