@@ -4,6 +4,7 @@
 /* Caveat: the handwritten dates in the notebooks. EB Garamond: the library's titles. */
 @import '@fontsource-variable/caveat';
 @import '@fontsource-variable/eb-garamond';
+@import '@fontsource-variable/dm-sans';
 @import '@fontsource-variable/eb-garamond/wght-italic.css';
 @import 'tailwindcss';
 

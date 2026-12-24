@@ -1,0 +1,26 @@
+{
+ "lightmaps": {
+  "facade_sky": {
+   "file": "facade_sky.webp",
+   "scale": 0.7301
+  },
+  "facade_lamp": {
+   "file": "facade_lamp.webp",
+   "scale": 11.1973
+  },
+  "rooms_all": {
+   "file": "rooms_all.webp",
+   "scale": 3.3551
+  },
+  "ground_sky": {
+   "file": "ground_sky.webp",
+   "scale": 0.8629
+  },
+  "ground_lamp": {
+   "file": "ground_lamp.webp",
+   "scale": 0.909
+  }
+ },
+ "roof": 0.6434,
+ "books": 0.5595
+}
