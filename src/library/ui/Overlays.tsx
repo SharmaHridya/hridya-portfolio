@@ -1,6 +1,7 @@
-import { BookOpen, Crosshair, Keyboard, LayoutList, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Hand, Keyboard, Menu, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { projects } from '../../data/projects'
+import { skipWalk } from '../camera/walk'
 import { useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
 import { INDEX_ITEMS, ZoneContent } from './content'
@@ -9,71 +10,82 @@ export const isCoarse = () => typeof window !== 'undefined' && window.matchMedia
 
 // ---------------------------------------------------------------------------------------------------------------
 
-export function IntroCard() {
-  const intro = useLibrary((s) => s.intro)
-  const navReady = useLibrary((s) => s.navReady)
+/** While a dialog is open, focus sits on `ref`; afterwards it goes back to whatever opened it. */
+function useDialogFocus(open: boolean, ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (!open) return
+    const before = document.activeElement as HTMLElement | null
+    ref.current?.focus({ preventScroll: true })
+    return () => {
+      if (before?.isConnected && !before.closest('[inert]')) before.focus({ preventScroll: true })
+    }
+  }, [open, ref])
+}
+
+/** The welcome, lettered straight onto the evening scene. */
+export function Welcome() {
+  const show = useLibrary((s) => s.intro && s.painted && s.opening === 'home')
   const start = useLibrary((s) => s.startExploring)
   const openIndex = useLibrary((s) => s.openIndex)
-  const primary = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (intro && navReady) primary.current?.focus({ preventScroll: true })
-  }, [intro, navReady])
-  const show = intro && navReady
   return (
-    <div
-      role="dialog"
-      aria-labelledby="lib-intro-title"
-      aria-hidden={!show}
-      data-show={show}
-      className="lib-fade lib-paper lib-card pointer-events-auto absolute bottom-4 left-4 right-4 max-w-[26rem] p-6 sm:bottom-8 sm:left-8 sm:right-auto sm:p-7"
-    >
-      <h1 id="lib-intro-title" className="lib-title text-[2.1rem]">
-        Hey, I’m Hridya!
-      </h1>
-      <p className="mt-3 text-[1.02rem] leading-relaxed text-[#3b3a38]">I’ve made a little world out of the things I love. Feel free to look around.</p>
-      <div className="mt-6 flex flex-wrap gap-2">
-        <button ref={primary} type="button" className="lib-btn lib-btn-primary" onClick={start} tabIndex={show ? 0 : -1}>
-          Explore the Library
-        </button>
-        <button type="button" className="lib-btn lib-btn-ghost" onClick={() => openIndex(true)} tabIndex={show ? 0 : -1}>
-          Quick Portfolio Index
-        </button>
+    <section aria-labelledby="lib-intro-title" inert={!show} data-show={show} className="lib-welcome">
+      <div className="lib-welcome-words">
+        <h1 id="lib-intro-title">Hey, I’m Hridya!</h1>
+        <p>My projects and stories live on these shelves.</p>
+        <div className="lib-welcome-ways">
+          <button type="button" className="lib-enter" onClick={start}>
+            Enter the Library
+            <ArrowRight aria-hidden strokeWidth={1.5} />
+          </button>
+          <button type="button" className="lib-underlined" onClick={() => openIndex(true)}>
+            Portfolio Index
+          </button>
+        </div>
       </div>
-      <p className="mt-4 text-[0.8rem] text-[#6b6457]">{isCoarse() ? 'Use the joystick to walk. Drag to look around.' : 'Use WASD to walk and drag to look. Press Esc to skip.'}</p>
-    </div>
+    </section>
   )
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 
 export function Hud() {
-  const intro = useLibrary((s) => s.intro)
   const openIndex = useLibrary((s) => s.openIndex)
-  const reset = useLibrary((s) => s.resetCamera)
   const setHelp = useLibrary((s) => s.setHelp)
+  const entry = useLibrary((s) => s.entry)
+  const sketch = useLibrary((s) => s.opening !== 'home')
+  const sound = useLibrary((s) => s.sound)
+  const setSound = useLibrary((s) => s.setSound)
+  const [coarse] = useState(isCoarse)
+  const Moves = coarse ? Hand : Keyboard
   return (
-    <>
-      <div className="pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-5">
-        <p className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#f6eedd]/90 px-4 py-2 text-[0.9rem] text-[#33493a] shadow-[0_6px_18px_-8px_rgba(20,12,6,0.6)]">
-          <BookOpen className="size-4" aria-hidden />
-          <span className="font-serif text-[1.05rem] font-semibold">The Living Library</span>
-          <span className="hidden text-[#6b6457] sm:inline">· Hridya Sharma</span>
-        </p>
-      </div>
-      <nav aria-label="Library controls" className="absolute right-4 top-4 flex gap-2 sm:right-6 sm:top-5">
-        <button type="button" className="lib-icon-btn" onClick={() => openIndex(true)} aria-label="Quick portfolio index" title="Quick index (I)">
-          <LayoutList className="size-[1.15rem]" />
+    <header className="lib-top" data-inside={entry === 'inside'} data-walking={entry === 'entering'} data-sketch={sketch}>
+      <p className="lib-mark">
+        <BookOpen aria-hidden strokeWidth={1.35} />
+        The Living Library
+      </p>
+      <nav aria-label="Library controls">
+        <button type="button" className="lib-ring" onClick={() => setSound(!sound)} aria-label="Sound" aria-pressed={sound} title={coarse ? undefined : `Sound ${sound ? 'on' : 'off'} (M)`}>
+          {sound ? <Volume2 aria-hidden strokeWidth={1.5} /> : <VolumeX aria-hidden strokeWidth={1.5} />}
         </button>
-        {!intro && (
-          <button type="button" className="lib-icon-btn" onClick={reset} aria-label="Reset camera" title="Reset camera (R)">
-            <Crosshair className="size-[1.15rem]" />
-          </button>
-        )}
-        <button type="button" className="lib-icon-btn hidden sm:grid" onClick={() => setHelp(true)} aria-label="Controls" title="Controls (?)">
-          <Keyboard className="size-[1.15rem]" />
+        <button type="button" className="lib-ring" onClick={() => openIndex(true)} aria-label="Portfolio menu" title={coarse ? undefined : 'Portfolio menu (I)'}>
+          <Menu aria-hidden strokeWidth={1.5} />
+        </button>
+        <button type="button" className="lib-ring" onClick={() => setHelp(true)} aria-label={coarse ? 'How to move around' : 'Keyboard controls'} title={coarse ? undefined : 'Keyboard controls (?)'}>
+          <Moves aria-hidden strokeWidth={1.5} />
         </button>
       </nav>
-    </>
+    </header>
+  )
+}
+
+/** During the walk in: a way to go straight inside. */
+export function Skip() {
+  const show = useLibrary((s) => s.entry === 'entering' && !s.blink)
+  return (
+    <button type="button" inert={!show} data-show={show} className="lib-skip" onClick={skipWalk}>
+      Skip
+      {!isCoarse() && <kbd>Esc</kbd>}
+    </button>
   )
 }
 
@@ -175,9 +187,7 @@ export function QuickIndex() {
   const openZone = useLibrary((s) => s.openZone)
   const openBook = useLibrary((s) => s.openBook)
   const first = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (open) first.current?.focus({ preventScroll: true })
-  }, [open])
+  useDialogFocus(open, first)
   if (!open) return null
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-[#18130f]/55 p-3 backdrop-blur-[2px]" onClick={() => openIndex(false)}>
@@ -228,17 +238,24 @@ export function QuickIndex() {
 export function HelpCard() {
   const open = useLibrary((s) => s.helpOpen)
   const setHelp = useLibrary((s) => s.setHelp)
+  const done = useRef<HTMLButtonElement>(null)
+  useDialogFocus(open, done)
   if (!open) return null
-  const rows: [string, string][] = [
-    ['Click the floor', 'Walk there'],
-    ['W A S D / arrows', 'Stroll'],
-    ['Drag', 'Look around'],
-    ['Scroll / pinch', 'Zoom'],
-    ['Click an object', 'Open it'],
-    ['I', 'Quick index'],
-    ['R', 'Reset camera'],
-    ['Esc', 'Close / step back'],
-  ]
+  const rows: [string, string][] = isCoarse()
+    ? [
+        ['Joystick', 'Walk'],
+        ['Drag', 'Look around'],
+        ['Tap the front desk', 'Say hello to the librarian'],
+      ]
+    : [
+        ['W A S D / arrows', 'Walk'],
+        ['Drag', 'Look around'],
+        ['Click the front desk', 'Say hello to the librarian'],
+        ['I', 'Portfolio index'],
+        ['M', 'Sound on or off'],
+        ['?', 'This list'],
+        ['Esc', 'Close or step back'],
+      ]
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-[#18130f]/45 p-4" onClick={() => setHelp(false)}>
       <div role="dialog" aria-modal="true" aria-labelledby="lib-help-title" className="lib-paper lib-card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
@@ -253,7 +270,7 @@ export function HelpCard() {
             </div>
           ))}
         </dl>
-        <button type="button" className="lib-btn lib-btn-primary mt-6" onClick={() => setHelp(false)}>
+        <button ref={done} type="button" className="lib-btn lib-btn-primary mt-6" onClick={() => setHelp(false)}>
           Got it
         </button>
       </div>
@@ -311,28 +328,33 @@ export function Joystick() {
   )
 }
 
-export function LoadingVeil() {
-  const ready = useLibrary((s) => s.navReady)
+/** Setting off before the reading room has arrived: the doors stay shut a moment longer. */
+export function Unlocking() {
+  const show = useLibrary((s) => s.painted && !s.intro && !s.navReady)
   return (
-    <div data-show={!ready} className="lib-fade pointer-events-none absolute inset-0 z-50 grid place-items-center" aria-live="polite">
-      <p className="rounded-full bg-[#f6eedd]/90 px-5 py-2.5 font-serif text-[1.1rem] text-[#33493a]">{ready ? '' : 'Unpacking the library…'}</p>
-    </div>
+    <p role="status" data-show={show} className="lib-fade lib-unlocking">
+      {show ? 'Unlocking the doors…' : ''}
+    </p>
   )
 }
 
-export function Hint() {
-  const intro = useLibrary((s) => s.intro)
-  const zone = useLibrary((s) => s.zone)
-  const [gone, setGone] = useState(false)
+export function LoadingVeil() {
+  const ready = useLibrary((s) => s.painted || s.opening !== 'home') // the sketch has its own
+  /** A very slow connection: offer the page that needs no 3D. */
+  const [slow, setSlow] = useState(false)
   useEffect(() => {
-    if (intro) return
-    const t = window.setTimeout(() => setGone(true), 12000)
+    if (ready) return
+    const t = window.setTimeout(() => setSlow(true), 15000)
     return () => window.clearTimeout(t)
-  }, [intro])
-  const show = !intro && !zone && !gone
+  }, [ready])
   return (
-    <p data-show={show} className="lib-fade pointer-events-none absolute bottom-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2c2a26]/75 px-4 py-2 text-[0.82rem] text-[#f6eedd]" aria-hidden>
-      {isCoarse() ? 'Tap to walk · drag to look · pinch to zoom' : 'Click the floor to walk · WASD · drag to look · scroll to zoom · click glowing things'}
-    </p>
+    <div data-show={!ready} className="lib-fade pointer-events-none absolute inset-0 z-50 grid place-content-center justify-items-center gap-3" aria-live="polite">
+      <p className="font-serif text-[1.35rem] text-[#fff2d8]">{ready ? '' : 'Unpacking the library…'}</p>
+      {slow && !ready && (
+        <a className="lib-underlined pointer-events-auto text-[#fff2d8]" href="?lite">
+          Read it as a plain page instead
+        </a>
+      )}
+    </div>
   )
 }

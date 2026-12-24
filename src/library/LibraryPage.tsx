@@ -2,10 +2,12 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { projects } from '../data/projects'
 import './library.css'
 import { prefersReducedMotion, useLibrary } from './store'
+import { skipWalk } from './camera/walk'
 import { ZONES } from './world/layout'
 import { ZoneContent } from './ui/content'
 import { Dialogue, DialogueReply } from './ui/Dialogue'
-import { HelpCard, Hud, IntroCard, isCoarse, Joystick, LoadingVeil, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
+import { Opening } from './ui/Opening'
+import { HelpCard, Hud, isCoarse, Joystick, LoadingVeil, QuickIndex, Skip, Tooltip, Unlocking, Welcome, ZonePanel } from './ui/Overlays'
 
 // The Living Library, the site's home page. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
 // asked for the text version (?lite); everyone else gets the same content as a plain, fast page.
@@ -37,7 +39,18 @@ export default function LibraryPage() {
 
 const WorldPreview = lazy(() => import('./WorldPreview'))
 
+/** The outside's files, asked for while the 3D code itself is still on its way. */
+const OUTSIDE = ['exterior.glb', 'garden.glb', 'cat.glb', 'manifest.json', 'sky.hdr']
+function fetchEarly() {
+  for (const f of OUTSIDE) {
+    const l = document.createElement('link')
+    Object.assign(l, { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `/models/library/evening/${f}` })
+    document.head.append(l)
+  }
+}
+
 function World() {
+  useState(fetchEarly)
   useEffect(() => {
     const html = document.documentElement
     const prev = html.style.overflow
@@ -54,7 +67,7 @@ function World() {
     if (slug && projects.some((p) => p.slug === slug)) useLibrary.getState().openBook(slug)
   }, [])
 
-  // Global keys: Esc steps back, I opens the index, R resets the camera, ? shows controls.
+  // Global keys: Esc steps back, I opens the index, ? shows controls.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
@@ -69,9 +82,11 @@ function World() {
         else if (s.indexOpen) s.openIndex(false)
         else if (s.book) s.openZone('projects')
         else if (s.zone) s.closeZone()
+        else if (s.opening !== 'home') s.painted && s.skipOpening()
         else if (s.intro) s.startExploring()
-      } else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
-      else if ((e.key === 'r' || e.key === 'R') && !s.intro) s.resetCamera()
+        else if (s.entry === 'entering') skipWalk()
+      } else if (e.key === 'm' || e.key === 'M') s.setSound(!s.sound)
+      else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
       else if (e.key === '?') s.setHelp(!s.helpOpen)
     }
     window.addEventListener('keydown', onKey)
@@ -83,14 +98,18 @@ function World() {
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
+      <Opening />
       <div className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">
+        <Welcome />
+        <Blink />
         <Hud />
+        <Skip />
+        <Unlocking />
         <DeskHint />
         <Joystick />
         <ZonePanel />
         <Dialogue />
         <DialogueReply />
-        <IntroCard />
         <QuickIndex />
         <HelpCard />
       </div>
@@ -99,6 +118,12 @@ function World() {
       <noscript>This page needs JavaScript.</noscript>
     </div>
   )
+}
+
+/** Closing one's eyes for a moment, when the walk is skipped. */
+function Blink() {
+  const shut = useLibrary((s) => s.blink)
+  return <div aria-hidden data-shut={shut} className="lib-blink" />
 }
 
 /** After walking in: a quiet nudge toward the front desk, gone once she has said hello. */

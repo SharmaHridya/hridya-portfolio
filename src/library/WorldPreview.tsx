@@ -27,7 +27,7 @@ export default function WorldPreview() {
       >
         <Suspense fallback={null}>
           <Environment files="/models/library/sky.hdr" background environmentIntensity={0.6} backgroundRotation={[0, (120 * Math.PI) / 180, 0]} environmentRotation={[0, (120 * Math.PI) / 180, 0]} />
-          <World />
+          <World onReady={() => {}} />
         </Suspense>
         <OrbitControls target={[...shot.target]} makeDefault />
       </Canvas>

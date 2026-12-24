@@ -1,10 +1,14 @@
-import { useAnimations, useGLTF } from '@react-three/drei'
+import { useAnimations } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { camLock } from '../camera/lock'
 import { prefersReducedMotion, useLibrary } from '../store'
+import { preloadModel, useModel } from '../world/model'
+import { portraitLight, STAND } from '../world/portrait'
+import { inLine, prepare } from '../world/prepare'
+import { roomLight } from '../world/roomLight'
 import { EYE } from '../world/worldLayout'
 
 // Hridya at the reception desk. She stands behind the counter reading the ledger; when the visitor walks up to the
@@ -12,7 +16,6 @@ import { EYE } from '../world/worldLayout'
 // aside, looks up (head first, shoulders after), waves, and the welcome dialogue opens. After a choice she idles for a moment, then goes back to her reading.
 
 export const HRIDYA_URL = '/models/characters/hridya.glb'
-const STAND = new THREE.Vector3(4.5, 0, 2.05) // behind the counter (top 1.05 m), facing the room (+Z)
 export const DESK_SPOT = new THREE.Vector3(4.5, EYE, 3.65) // where the visitor stands, across the counter
 const FACE = new THREE.Vector3(4.5, 1.18, 2.1) // aim a little low so she sits above the dialogue box
 const NEAR = 1.5 // walking this close to the desk spot is enough to say hello
@@ -26,12 +29,11 @@ export function greetHridya() {
   if (s.greeting === 'pending' || s.greeting === 'done') s.setGreeting('approaching')
 }
 
-export function DeskHridya() {
-  const { scene, animations } = useGLTF(HRIDYA_URL)
+export function DeskHridya({ onReady }: { onReady: () => void }) {
+  const { scene, animations } = useModel(HRIDYA_URL)
   const { gl, scene: world, camera } = useThree()
   const root = useRef<THREE.Group>(null)
   const { actions } = useAnimations(animations, root)
-  const aim = useMemo(() => new THREE.Object3D(), [])
   const greeting = useLibrary((s) => s.greeting)
   const entry = useLibrary((s) => s.entry)
   const current = useRef<THREE.AnimationAction | null>(null)
@@ -39,28 +41,40 @@ export function DeskHridya() {
   const lookOn = useRef(false) // head follows the visitor only once she has actually looked up
   const head = useMemo(() => scene.getObjectByName('head') ?? null, [scene])
 
-  // Light her with the room itself: one cube capture from just in front of the desk, used as her environment map.
+  // Light her with the room itself: one picture of it from just in front of the desk, used as her reflections.
+  useLayoutEffect(() => {
+    root.current!.visible = false
+  }, [])
   useEffect(() => {
-    const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-    const cam = new THREE.CubeCamera(0.05, 60, rt)
-    cam.position.set(4.5, 1.35, 2.9)
-    if (root.current) root.current.visible = false
-    cam.update(gl, world)
-    if (root.current) root.current.visible = true
-    scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
-      if (!(o as THREE.Mesh).isMesh || !m) return
-      o.castShadow = false
-      m.envMap = rt.texture
-      m.envMapIntensity = 2.2
-      if (m.name.startsWith('hridya_hair') && 'specularIntensity' in m) {
-        ;(m as THREE.MeshPhysicalMaterial).specularIntensity = 0.7
-        m.roughness = 0.46
-      }
-      m.needsUpdate = true
+    let rt: THREE.WebGLCubeRenderTarget | null = null
+    const off = inLine(async (on) => {
+      rt = await roomLight(gl, world, [4.5, 1.35, 2.9], 256, root.current, on)
+      if (!rt || !root.current) return
+      const texture = rt.texture
+      scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+        if (!(o as THREE.Mesh).isMesh || !m) return
+        o.castShadow = false
+        o.raycast = () => {} // clicks land on the plain shape below; checking every fold of her clothes is slow
+        m.envMap = texture
+        m.envMapIntensity = 2.2
+        if (m.name.startsWith('hridya_hair') && 'specularIntensity' in m) {
+          ;(m as THREE.MeshPhysicalMaterial).specularIntensity = 0.7
+          m.roughness = 0.46
+        }
+        portraitLight(m)
+        m.needsUpdate = true
+      })
+      await prepare(gl, world, root.current, on)
+      if (!on()) return
+      root.current.visible = true
+      onReady()
     })
-    return () => rt.dispose()
-  }, [gl, world, scene])
+    return () => {
+      off()
+      rt?.dispose()
+    }
+  }, [gl, world, scene, onReady])
 
   const play = (name: Clip, fade = 0.5, once = false) => {
     const a = actions[name]
@@ -164,14 +178,12 @@ export function DeskHridya() {
   return (
     <group ref={root} position={STAND} rotation={[0, 0, 0]} onClick={(e) => (e.stopPropagation(), greetHridya())}>
       <primitive object={scene} />
-      {/* Afternoon light for her: a warm window key, a wide soft fill from the other side so no half of her face goes
-          dark, and a gentle rim on her hair. All three fade out by the edge of the desk. */}
-      <spotLight position={[-1.3, 2.2, 2.1]} target={aim} color="#ffe0b8" intensity={11} distance={5} angle={0.36} penumbra={1} decay={1.5} />
-      <spotLight position={[1.5, 1.7, 2.2]} target={aim} color="#fff0e0" intensity={7} distance={5} angle={0.36} penumbra={1} decay={1.5} />
-      <spotLight position={[1.0, 2.5, -1.3]} target={aim} color="#ffd09a" intensity={11} distance={3.6} angle={0.4} penumbra={1} decay={1.6} />
-      <primitive object={aim} position={[0, 1.32, 0]} />
+      <mesh position={[0, 0.85, 0]}>
+        <boxGeometry args={[0.5, 1.7, 0.4]} />
+        <meshBasicMaterial visible={false} />
+      </mesh>
     </group>
   )
 }
 
-useGLTF.preload(HRIDYA_URL)
+export const preloadHridya = () => preloadModel(HRIDYA_URL)

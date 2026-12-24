@@ -39,6 +39,7 @@ export function Dialogue() {
       role="dialog"
       aria-labelledby="lib-hridya-line"
       aria-hidden={!open}
+      inert={!open}
       data-show={open}
       className="lib-fade lib-paper lib-card absolute bottom-4 left-1/2 z-30 w-[min(40rem,calc(100%-2rem))] -translate-x-1/2 px-6 pb-5 pt-7 sm:bottom-8"
     >

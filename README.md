@@ -14,14 +14,18 @@ npm run build      # type-check + production build into dist/
 
 ## The library
 
-The library is the home page: visitors walk up to it, go in through its doors and look around the reading room. The code lives in `src/library/`.
+The library is the home page: a pen sketch of it soaks into colour, visitors walk up the garden path at dusk, go in through its doors and look around the reading room. The code lives in `src/library/`.
 
 - **Nothing is gated.** Press `I` (or use the top-right button) for the Quick Portfolio Index. `/?lite` is a text-only version, shown automatically when WebGL is unavailable.
 - **Links:** `/?book=<slug>` opens a project's book. `/projects/<slug>` from the earlier site leads there too, and any other old address leads to the front door.
-- **Controls:** drag to look, WASD, the arrow keys or the on-screen joystick (touch) to walk, `Esc` to close things, `?` for help.
+- **Controls:** drag to look, WASD, the arrow keys or the on-screen joystick (touch) to walk, `M` for sound, `Esc` to skip or close things, `?` for help.
 - **Content** is read only from `src/data/`, so editing those files updates the 3D and text versions.
 
 **World.** `public/models/library/world.glb` is modelled in Blender with its lighting baked into the lightmaps in `lm/`. `world/layout.gen.json` holds the walkable floor, furniture outlines and named markers exported with it.
+
+**Evening entrance.** `public/models/library/evening/` holds the building, garden, path, cat and sky with their baked dusk light (`world/Evening.tsx`, `Garden.tsx`, `Path.tsx`, `Cat.tsx`, `Life.tsx`). Two pictures were taken from it and must be redone if the first view changes: `public/media/opening/drawing.webp` (the sketch) and `evening/doorway.webp` (the view through the doors until the visitor sets off).
+
+**Loading.** The outside loads first, then the reading room and its people. `world/prepare.ts` gets each of them ready a few milliseconds at a time, out of sight, so the page never freezes; send anything new and heavy through it before showing it.
 
 **Characters**
 
@@ -30,8 +34,13 @@ The library is the home page: visitors walk up to it, go in through its doors an
 | Hridya | `public/models/characters/hridya.glb` | Reads at the front desk, looks up and greets the visitor with five choices (`characters/DeskHridya.tsx`) |
 | Researcher | `public/models/characters/researcher.glb` | Plays white at the chess table (`characters/Npc.tsx`) |
 | Reader | `public/models/characters/reader.glb` | Plays black at the chess table (`characters/Npc.tsx`) |
+| Elder | `public/models/characters/elder.glb` | Reads at the long table (`characters/Npc.tsx`) |
+| Student | `public/models/characters/student.glb` | Browses the shelves (`characters/Npc.tsx`) |
+| Lounger | `public/models/characters/lounger.glb` | Has tea on the sofa (`characters/Npc.tsx`) |
 
 The models are compressed with meshopt. Compress new exports the same way before adding them.
+
+The evening sky and the plant, bark, slate and stone textures come from [Poly Haven](https://polyhaven.com) (CC0).
 
 ## Editing content
 

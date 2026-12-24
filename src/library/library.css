@@ -163,6 +163,293 @@
   scrollbar-color: rgba(51, 73, 58, 0.35) transparent;
 }
 
+/* The welcome: ivory lettering straight on the evening scene, with the dusk deepened behind it. */
+.lib-root {
+  --ivory: #fff2d8;
+  --walnut: #39291f;
+  --forest: #26382b;
+  --gold: #c69b59;
+  --edge: clamp(1.25rem, 3.7vw, 4.5rem);
+}
+
+.lib-welcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--edge) max(clamp(1.75rem, 7vh, 4.5rem), env(safe-area-inset-bottom));
+  pointer-events: none !important;
+  color: var(--ivory);
+  font-family: 'DM Sans Variable', var(--font-sans);
+  background:
+    radial-gradient(50% 74% at 4% 96%, rgba(13, 15, 10, 0.86) 0%, rgba(13, 15, 10, 0.72) 38%, rgba(13, 15, 10, 0.3) 70%, rgba(13, 15, 10, 0) 100%);
+  transition: opacity 0.6s ease-out;
+}
+.lib-welcome[data-show='false'] {
+  opacity: 0;
+}
+.lib-welcome-words {
+  transition: transform 0.6s var(--ease-out-expo);
+}
+.lib-welcome[data-show='false'] .lib-welcome-words {
+  transform: translateY(10px);
+}
+.lib-welcome h1 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(2.7rem, 3.95vw, 4.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.012em;
+}
+.lib-welcome p {
+  margin-top: 0.75em;
+  font-size: clamp(1.06rem, 1.42vw, 1.6rem);
+  line-height: 1.45;
+  letter-spacing: 0.002em;
+  text-wrap: balance;
+}
+.lib-welcome-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem clamp(1.5rem, 2.3vw, 2.6rem);
+  margin-top: clamp(1.3rem, 1.75vw, 2rem);
+}
+.lib-welcome[data-show='true'] button {
+  pointer-events: auto;
+}
+
+.lib-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  border-radius: 999px;
+  padding: 0.56em 1.25em 0.6em 1.35em;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.22rem, 1.52vw, 1.75rem);
+  line-height: 1.25;
+  color: var(--walnut);
+  background: var(--ivory);
+  transition: background-color 0.3s;
+}
+.lib-enter svg {
+  width: 1.05em;
+  height: 1.05em;
+  transition: transform 0.45s var(--ease-out-expo);
+}
+.lib-enter:hover {
+  background: #fffaf0;
+}
+.lib-enter:hover svg,
+.lib-enter:focus-visible svg {
+  transform: translateX(0.28em);
+}
+
+/* A fingertip's height, without moving the line. */
+.lib-underlined {
+  position: relative;
+}
+.lib-underlined::after {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.6rem;
+}
+/* The line under the words slips away and draws itself again. */
+.lib-underlined {
+  padding: 0.55em 0 0.12em;
+  font-size: clamp(1.02rem, 1.3vw, 1.5rem);
+  line-height: 1.3;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  transition: color 0.3s;
+}
+.lib-underlined:hover {
+  color: #ffe3b0;
+  animation: lib-redraw 0.7s var(--ease-out-expo);
+}
+@keyframes lib-redraw {
+  0% {
+    background-size: 100% 1px;
+    background-position: 100% 100%;
+  }
+  40% {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+  }
+  41% {
+    background-size: 0% 1px;
+    background-position: 0 100%;
+  }
+  100% {
+    background-size: 100% 1px;
+    background-position: 0 100%;
+  }
+}
+
+/* The top line: a mark on the left, two rings on the right. */
+.lib-top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: max(clamp(0.9rem, 2.1vw, 2.4rem), env(safe-area-inset-top)) var(--edge) 0;
+  pointer-events: none !important;
+  color: var(--ivory);
+}
+.lib-top::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(6.5rem, 12vw, 11rem);
+  background: linear-gradient(rgba(18, 14, 10, 0.5), rgba(18, 14, 10, 0.22) 50%, rgba(18, 14, 10, 0));
+  opacity: 0.6;
+  transition: opacity 1.2s;
+}
+.lib-top[data-inside='true']::before {
+  opacity: 1;
+}
+/* On the way in the controls step back, but stay within reach. */
+.lib-top > .lib-mark,
+.lib-top nav {
+  transition: opacity 0.6s ease-out;
+}
+.lib-top[data-walking='true'] > .lib-mark {
+  opacity: 0;
+}
+.lib-top[data-walking='true'] nav:not(:hover, :focus-within) {
+  opacity: 0.4;
+}
+.lib-skip {
+  position: absolute;
+  right: var(--edge);
+  bottom: max(clamp(1.25rem, 4.5vh, 3rem), env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: 2.75rem;
+  padding: 0 0.2rem;
+  color: var(--ivory);
+  font-size: 1rem;
+  text-shadow: 0 1px 8px rgba(13, 15, 10, 0.7);
+  transition: opacity 0.5s ease-out 0.6s;
+}
+.lib-skip[data-show='false'] {
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity 0.2s;
+}
+.lib-skip kbd {
+  border: 1px solid color-mix(in srgb, var(--ivory) 60%, transparent);
+  border-radius: 5px;
+  padding: 0.1em 0.5em;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+.lib-skip:hover {
+  color: #ffe3b0;
+}
+.lib-skip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+.lib-blink {
+  position: absolute;
+  inset: 0;
+  background: #17110c;
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity 0.5s ease-out;
+}
+.lib-blink[data-shut='true'] {
+  opacity: 1;
+  transition: opacity 0.28s ease-in;
+}
+/* A narrow phone: three rings and the name, without the book. */
+@media (max-width: 430px) {
+  .lib-mark {
+    font-size: 1.2rem;
+  }
+  .lib-mark svg {
+    display: none;
+  }
+}
+.lib-top > * {
+  position: relative;
+}
+.lib-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.35rem, 2vw, 2.3rem);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.lib-mark svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.lib-top nav {
+  display: flex;
+  gap: clamp(0.6rem, 1.35vw, 1.5rem);
+}
+.lib-ring {
+  display: grid;
+  place-items: center;
+  width: clamp(2.75rem, 2.85vw, 3.25rem);
+  aspect-ratio: 1;
+  border: 1.25px solid color-mix(in srgb, var(--ivory) 85%, transparent);
+  border-radius: 999px;
+  pointer-events: auto;
+  transition:
+    color 0.3s,
+    border-color 0.6s,
+    background-color 0.3s;
+}
+.lib-ring svg {
+  width: 52%;
+  height: 52%;
+}
+.lib-ring:hover {
+  color: var(--walnut);
+  background: var(--ivory);
+}
+.lib-enter:focus-visible,
+.lib-underlined:focus-visible,
+.lib-ring:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* Upright screens: the words sit along the bottom, with the dusk deepened all the way across. */
+@media (max-aspect-ratio: 4/5) {
+  .lib-welcome {
+    background: linear-gradient(to top, rgba(13, 15, 10, 0.8) 0%, rgba(13, 15, 10, 0.62) 20%, rgba(13, 15, 10, 0.3) 36%, rgba(13, 15, 10, 0) 50%);
+  }
+}
+/* A phone on its side. */
+@media (max-height: 480px) and (min-aspect-ratio: 5/4) {
+  .lib-welcome {
+    background: radial-gradient(62% 100% at 4% 100%, rgba(13, 15, 10, 0.86) 0%, rgba(13, 15, 10, 0.7) 45%, rgba(13, 15, 10, 0.28) 74%, rgba(13, 15, 10, 0) 100%);
+  }
+  .lib-welcome h1 {
+    font-size: 2.2rem;
+  }
+  .lib-welcome p {
+    margin-top: 0.5em;
+    font-size: 1rem;
+  }
+  .lib-welcome-ways {
+    margin-top: 0.9rem;
+  }
+  .lib-enter {
+    font-size: 1.12rem;
+  }
+}
+
 /* Overlay enter/leave. */
 .lib-fade {
   transition:
@@ -195,7 +482,116 @@
   .lib-fade,
   .lib-drawer,
   .lib-btn,
-  .lib-icon-btn {
+  .lib-icon-btn,
+  .lib-welcome,
+  .lib-welcome *,
+  .lib-top *,
+  .lib-top::before {
     transition: none !important;
+    animation: none !important;
   }
+}
+
+/* The opening: a sketch that colour soaks through. */
+.lib-opening {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #f3e8d0;
+  transition: opacity 0.4s ease-out;
+}
+.lib-opening[data-coloured='true'] {
+  background: none;
+}
+.lib-opening[data-over='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.lib-opening-page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.lib-opening-page[data-ready='true'] {
+  opacity: 1;
+}
+.lib-opening-wait {
+  position: absolute;
+  inset: auto 0 max(clamp(1.75rem, 6.5vh, 4rem), env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  color: var(--walnut);
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 1.35vw, 1.5rem);
+  transition: opacity 0.3s ease-out;
+}
+.lib-opening-wait[data-show='false'] {
+  opacity: 0;
+}
+.lib-opening-wait p {
+  min-height: 1.4em;
+}
+.lib-opening-wait i {
+  width: min(13rem, 46vw);
+  height: 1px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+.lib-opening-wait b {
+  display: block;
+  height: 100%;
+  background: #8a5a1e;
+  transform-origin: 0 50%;
+  transition: transform 0.5s ease-out;
+}
+.lib-opening-wait .lib-underlined:hover {
+  color: #8a5a1e;
+}
+/* Over the pale paper the heading is ink, and its shade would be a smudge. */
+.lib-top {
+  transition: color 0.6s ease-out;
+}
+.lib-top[data-sketch='true'] {
+  color: var(--walnut);
+}
+.lib-top[data-sketch='true'] .lib-ring {
+  border-color: color-mix(in srgb, var(--walnut) 55%, transparent);
+}
+.lib-top[data-sketch='true']::before {
+  opacity: 0;
+}
+.lib-unlocking {
+  position: absolute;
+  left: 50%;
+  bottom: max(clamp(1.75rem, 6.5vh, 4rem), env(safe-area-inset-bottom));
+  translate: -50% 0;
+  color: var(--ivory);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  white-space: nowrap;
+  padding: 0.4em 1.2em;
+  border-radius: 999px;
+  background: rgba(23, 17, 12, 0.66);
+  pointer-events: none !important;
+}
+
+/* The welcome's words arrive one after another. */
+.lib-welcome-words > * {
+  transition:
+    opacity 0.9s ease-out,
+    transform 1.1s var(--ease-out-expo);
+}
+.lib-welcome[data-show='false'] .lib-welcome-words > * {
+  opacity: 0;
+  transform: translateY(12px);
+  transition-duration: 0.45s;
+}
+.lib-welcome[data-show='true'] .lib-welcome-words > :nth-child(2) {
+  transition-delay: 0.22s;
+}
+.lib-welcome[data-show='true'] .lib-welcome-words > :nth-child(3) {
+  transition-delay: 0.42s;
 }
