@@ -5,7 +5,7 @@ import { prefersReducedMotion, useLibrary } from './store'
 import { ZONES } from './world/layout'
 import { ZoneContent } from './ui/content'
 import { Dialogue, DialogueReply } from './ui/Dialogue'
-import { HelpCard, Hud, IntroCard, Joystick, LoadingVeil, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
+import { HelpCard, Hud, IntroCard, isCoarse, Joystick, LoadingVeil, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
 
 // The Living Library route. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
 // asked for the text version (?lite); everyone else gets the same content as a plain, fast page.
@@ -103,8 +103,8 @@ function World() {
 function DeskHint() {
   const show = useLibrary((s) => s.entry === 'inside' && s.greeting === 'pending')
   return (
-    <p data-show={show} className="lib-fade pointer-events-none absolute bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#f6eedd]/90 px-5 py-2 font-serif text-[1.02rem] text-[#33493a] shadow-sm">
-      The librarian is at the front desk, on your right. Drag to look, WASD to walk.
+    <p data-show={show} className="lib-fade pointer-events-none absolute bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#f6eedd]/90 px-5 py-2 font-serif text-[1.02rem] text-[#33493a] shadow-sm pointer-coarse:bottom-44 pointer-coarse:w-[calc(100%-2rem)] pointer-coarse:max-w-sm pointer-coarse:rounded-2xl pointer-coarse:text-center">
+      The librarian is at the front desk, on your right. {isCoarse() ? 'Drag to look, use the joystick to walk.' : 'Drag to look, WASD to walk.'}
     </p>
   )
 }

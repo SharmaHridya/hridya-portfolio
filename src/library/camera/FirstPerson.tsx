@@ -5,7 +5,7 @@ import { useLibrary } from '../store'
 import { EYE, walkable } from '../world/worldLayout'
 import { camLock } from './lock'
 
-// Inside the reading room: drag to look around, WASD / arrow keys to walk. Movement is eased and stays on the
+// Inside the reading room: drag to look around, WASD / arrow keys or the touch joystick to walk. Movement is eased and stays on the
 // walkable floor, sliding along furniture rather than stopping dead. Click-to-walk arrives in stage 2.
 
 const SPEED = 1.6 // m/s, an unhurried stroll
@@ -25,17 +25,19 @@ export function FirstPerson() {
     yaw.current = e.y
     pitch.current = e.x
     const el = gl.domElement
-    let drag: { x: number; y: number } | null = null
+    let drag: { id: number; x: number; y: number } | null = null // one finger looks while another holds the joystick
     const down = (ev: PointerEvent) => {
-      drag = { x: ev.clientX, y: ev.clientY }
+      drag ??= { id: ev.pointerId, x: ev.clientX, y: ev.clientY }
     }
     const move = (ev: PointerEvent) => {
-      if (!drag || camLock.busy) return
+      if (!drag || ev.pointerId !== drag.id || camLock.busy) return
       yaw.current += (ev.clientX - drag.x) * LOOK
       pitch.current = THREE.MathUtils.clamp(pitch.current + (ev.clientY - drag.y) * LOOK, -1.1, 1.1)
-      drag = { x: ev.clientX, y: ev.clientY }
+      drag = { id: drag.id, x: ev.clientX, y: ev.clientY }
     }
-    const up = () => (drag = null)
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId === drag?.id) drag = null
+    }
     const kd = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return
@@ -45,6 +47,7 @@ export function FirstPerson() {
     el.addEventListener('pointerdown', down)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
     window.addEventListener('keydown', kd)
     window.addEventListener('keyup', ku)
     const k = keys.current
@@ -52,6 +55,7 @@ export function FirstPerson() {
       el.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
       window.removeEventListener('keydown', kd)
       window.removeEventListener('keyup', ku)
       k.clear()
@@ -69,8 +73,9 @@ export function FirstPerson() {
     }
     dt = Math.min(dt, 0.05)
     const k = keys.current
-    const f = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0)
-    const s = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0)
+    const joy = useLibrary.getState().joystick
+    const f = joy.y + (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0)
+    const s = joy.x + (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0)
     // Forward is -Z rotated by yaw.
     const sin = Math.sin(yaw.current)
     const cos = Math.cos(yaw.current)
