@@ -1,6 +1,5 @@
 import { BookOpen, Crosshair, Keyboard, LayoutList, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { projects } from '../../data/projects'
 import { useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
@@ -220,9 +219,6 @@ export function QuickIndex() {
           <a className="lib-link" href="?lite">
             Text-only version (no 3D)
           </a>
-          <Link className="lib-link" to="/">
-            Classic portfolio
-          </Link>
         </p>
       </div>
     </div>

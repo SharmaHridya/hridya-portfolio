@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { projects } from '../data/projects'
 import './library.css'
 import { prefersReducedMotion, useLibrary } from './store'
 import { ZONES } from './world/layout'
@@ -7,7 +7,7 @@ import { ZoneContent } from './ui/content'
 import { Dialogue, DialogueReply } from './ui/Dialogue'
 import { HelpCard, Hud, IntroCard, isCoarse, Joystick, LoadingVeil, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
 
-// The Living Library route. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
+// The Living Library, the site's home page. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
 // asked for the text version (?lite); everyone else gets the same content as a plain, fast page.
 
 const Scene = lazy(() => import('./Scene'))
@@ -24,11 +24,7 @@ function hasWebGL() {
 export default function LibraryPage() {
   const [lite] = useState(() => new URLSearchParams(location.search).has('lite') || !hasWebGL())
   useEffect(() => {
-    const prev = document.title
-    document.title = 'The Living Library · Hridya Sharma'
-    return () => {
-      document.title = prev
-    }
+    document.title = 'Hridya Sharma · The Living Library'
   }, [])
   if (new URLSearchParams(location.search).has('preview'))
     return (
@@ -50,6 +46,12 @@ function World() {
       html.style.overflow = prev
       document.body.style.cursor = ''
     }
+  }, [])
+
+  // A link to a project (/?book=slug) opens its book straight away.
+  useEffect(() => {
+    const slug = new URLSearchParams(location.search).get('book')
+    if (slug && projects.some((p) => p.slug === slug)) useLibrary.getState().openBook(slug)
   }, [])
 
   // Global keys: Esc steps back, I opens the index, R resets the camera, ? shows controls.
@@ -94,7 +96,7 @@ function World() {
       </div>
       <Tooltip />
       <LoadingVeil />
-      <noscript>This page needs JavaScript. The classic portfolio works without it.</noscript>
+      <noscript>This page needs JavaScript.</noscript>
     </div>
   )
 }
@@ -118,12 +120,9 @@ function LiteLibrary() {
         <h1 className="lib-title mt-2 text-[2.6rem]">Hey, I’m Hridya!</h1>
         <p className="mt-3 text-[1.05rem] leading-relaxed">I’ve made a little world out of the things I love. This is the same library as a plain page: every shelf, nothing to load.</p>
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.95rem]">
-          <a className="lib-link" href="/library">
+          <a className="lib-link" href="/">
             Try the 3D library
           </a>
-          <Link className="lib-link" to="/">
-            Classic portfolio
-          </Link>
         </p>
         <nav aria-label="Shelves" className="mt-8 flex flex-wrap gap-2">
           {ZONES.map((z) => (
