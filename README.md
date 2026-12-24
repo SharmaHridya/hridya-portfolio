@@ -1,8 +1,8 @@
-# Hridya Sharma — The Curious Mind
+# Hridya Sharma · The Living Library
 
-A personal engineering studio: projects with playable miniatures, a curiosity lab with a live gradient-descent playground, live GitHub and LeetCode activity, a debate corner and a journal of rabbit holes.
+A portfolio you can walk into: a small 3D library holding project case studies, learning notes, live GitHub and LeetCode activity, a debate corner and a scrapbook of rabbit holes.
 
-**Stack:** React 19 · Vite · TypeScript · Tailwind CSS v4 · Framer Motion · React Router · Recharts · Lucide. Serverless functions in `api/` run on Vercel.
+**Stack:** React 19 · Vite · TypeScript · Tailwind CSS v4 · React Three Fiber · Drei · GSAP · Zustand · Framer Motion · React Router · Lucide. Serverless functions in `api/` run on Vercel.
 
 ## Run locally
 
@@ -12,13 +12,14 @@ npm run dev        # http://localhost:5173 — the /api functions run inside the
 npm run build      # type-check + production build into dist/
 ```
 
-## The Living Library (`/library`)
+## The library
 
-A 3D version of the portfolio: visitors walk up to a small library, go in through its doors and look around the reading room. It is built with React Three Fiber, Drei, GSAP and Zustand, and the code lives in `src/library/`.
+The library is the home page: visitors walk up to it, go in through its doors and look around the reading room. The code lives in `src/library/`.
 
-- **Nothing is gated.** Press `I` (or use the top-right button) for the Quick Portfolio Index. `/library?lite` is a text-only version, shown automatically when WebGL is unavailable.
-- **Controls:** drag to look, WASD or the arrow keys to walk, `Esc` to close things, `?` for help.
-- **Content** is read only from `src/data/`, so editing those files updates both versions.
+- **Nothing is gated.** Press `I` (or use the top-right button) for the Quick Portfolio Index. `/?lite` is a text-only version, shown automatically when WebGL is unavailable.
+- **Links:** `/?book=<slug>` opens a project's book. `/projects/<slug>` from the earlier site leads there too, and any other old address leads to the front door.
+- **Controls:** drag to look, WASD, the arrow keys or the on-screen joystick (touch) to walk, `Esc` to close things, `?` for help.
+- **Content** is read only from `src/data/`, so editing those files updates the 3D and text versions.
 
 **World.** `public/models/library/world.glb` is modelled in Blender with its lighting baked into the lightmaps in `lm/`. `world/layout.gen.json` holds the walkable floor, furniture outlines and named markers exported with it.
 

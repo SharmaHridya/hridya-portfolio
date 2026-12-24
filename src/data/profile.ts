@@ -22,16 +22,6 @@ export const profile = {
   leetcodeUser: 'hridyas_33',
 }
 
-export type NavItem = { id: string; label: string }
-
-export const navItems: NavItem[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'work', label: 'Work' },
-  { id: 'journal', label: 'Journal' },
-  { id: 'personal', label: 'Personal' },
-  { id: 'contact', label: 'Contact' },
-]
-
 /** Repos shown under "Selected" in the open-workspace section. */
 export const pinnedRepos = ['Ecommerce-frontend', 'HSNMATCHER', 'BAH-DATA', 'BlogPost', 'ML-fundamentals', 'expense_tracker_mini']
 

@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { bookPages } from '../../data/books'
 import { debates } from '../../data/debates'
 import { personalityCards, rabbitHoles } from '../../data/interests'
@@ -15,8 +14,7 @@ import { ContactForm } from '../../components/Contact/ContactForm'
 import type { ZoneId } from '../world/layout'
 import { LiveWorkstation } from './LiveWorkstation'
 
-// What each part of the library contains. Everything is read from src/data, the same files the classic site
-// uses, so the two never drift apart. Draft and sample markers from the data are shown, never hidden.
+// What each part of the library contains. Everything is read from src/data. Draft and sample markers from the data are shown, never hidden.
 
 export type ContentMode = { lite?: boolean; onOpenBook?: (slug: string) => void; book?: string | null }
 
@@ -30,6 +28,23 @@ function Section({ title, kicker, id, children }: { title: string; kicker?: stri
       <div className="mt-3">{children}</div>
     </section>
   )
+}
+
+/** Screenshots for the projects that have one. */
+const SHOTS: Record<string, { src: string; width: number; height: number; alt: string }> = {
+  cartverse: {
+    src: '/media/projects/cartverse/storefront.webp',
+    width: 1800,
+    height: 1125,
+    alt: 'CartVerse storefront landing page: the words Crate Verse in yellow with 3D products floating around them',
+  },
+  'hsn-matcher': {
+    src: '/media/projects/hsn-matcher/landing.webp',
+    width: 1800,
+    height: 1125,
+    alt: 'HSN Matcher landing page explaining that it finds HSN and SAC codes from a plain-English product description',
+  },
+  'p2p-cloud-storage': { src: '/media/projects/p2p/upload.webp', width: 1920, height: 1080, alt: 'Demo film frame, Upload: 8.00 MB in, 2.41 MB out' },
 }
 
 const Draft = () => <span className="lib-tag lib-tag-draft">✎ Draft</span>
@@ -189,6 +204,7 @@ function BookRow({ project: p }: { project: Project }) {
 
 export function CaseStudy({ project: p }: { project: Project }) {
   const notes = workNotes.find((w) => w.slug === p.slug)
+  const shot = SHOTS[p.slug]
   return (
     <article>
       <p className="lib-kicker">
@@ -200,6 +216,7 @@ export function CaseStudy({ project: p }: { project: Project }) {
         {p.period} · {p.role}
       </p>
       {notes && <p className="mt-4 font-serif text-[1.2rem] leading-snug text-[#33493a]">{notes.line}</p>}
+      {shot && <img className="mt-5 h-auto w-full rounded-xl" {...shot} loading="lazy" decoding="async" />}
       <p className="mt-4 leading-relaxed">{p.summary}</p>
       {p.facts && (
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -282,11 +299,6 @@ export function CaseStudy({ project: p }: { project: Project }) {
       <Section title="Learnings">
         <Notes notes={p.caseStudy.learnings} />
       </Section>
-      <p className="mt-8">
-        <Link to={`/projects/${p.slug}`} className="lib-link">
-          Open the full case-study page →
-        </Link>
-      </p>
     </article>
   )
 }
@@ -341,7 +353,7 @@ function dateKey(when: string) {
   return year * 12 + (month < 0 ? 0 : month)
 }
 
-function Research({ lite }: { lite?: boolean }) {
+function Research({ lite, onOpenBook }: ContentMode) {
   const [tab, setTab] = useState<'log' | 'lab' | 'holes'>('log')
   const log = [...milestones].map((m, i) => ({ m, i })).sort((a, b) => dateKey(a.m.when) - dateKey(b.m.when) || a.i - b.i)
   const tabs = [
@@ -382,10 +394,16 @@ function Research({ lite }: { lite?: boolean }) {
                     </span>
                   ))}
                   {m.related &&
-                    (m.related.href.startsWith('/') ? (
-                      <Link className="lib-link ml-1 text-[0.88rem]" to={m.related.href}>
-                        {m.related.label} →
-                      </Link>
+                    (m.related.href.startsWith('/projects/') ? (
+                      lite ? (
+                        <a className="lib-link ml-1 text-[0.88rem]" href="#projects">
+                          {m.related.label} →
+                        </a>
+                      ) : (
+                        <button type="button" className="lib-link ml-1 text-[0.88rem]" onClick={() => onOpenBook?.(m.related!.href.slice('/projects/'.length))}>
+                          {m.related.label} →
+                        </button>
+                      )
                     ) : (
                       <a className="lib-link ml-1 text-[0.88rem]" href={m.related.href} {...ext}>
                         {m.related.label} ↗
@@ -593,7 +611,7 @@ export function ZoneContent({ zone, mode = {} }: { zone: ZoneId; mode?: ContentM
     case 'reading':
       return <Reading />
     case 'research':
-      return <Research lite={mode.lite} />
+      return <Research {...mode} />
     case 'computer':
       return <LiveWorkstation />
     case 'lounge':
