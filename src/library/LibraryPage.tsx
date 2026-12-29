@@ -1,11 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { preload } from 'react-dom'
 import { projects } from '../data/projects'
 import './library.css'
+import './arrival.css'
+import './books.css'
+import './links.css'
+import './journey.css'
 import { prefersReducedMotion, useLibrary } from './store'
 import { ZONES } from './world/layout'
+import { Arrival } from './ui/Arrival'
+import { BookGuide } from './ui/BookGuide'
 import { ZoneContent } from './ui/content'
 import { Dialogue, DialogueReply } from './ui/Dialogue'
-import { HelpCard, Hud, IntroCard, isCoarse, Joystick, LoadingVeil, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
+import { Links } from './ui/Links'
+import { HelpCard, Hud, IntroCard, isCoarse, Joystick, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
+import { TourNav, TourOverlay, WanderHint } from './ui/TourOverlay'
 
 // The Living Library, the site's home page. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
 // asked for the text version (?lite); everyone else gets the same content as a plain, fast page.
@@ -38,6 +47,8 @@ export default function LibraryPage() {
 const WorldPreview = lazy(() => import('./WorldPreview'))
 
 function World() {
+  // Fetch the building alongside the 3D code instead of after it.
+  preload('/models/library/world.glb', { as: 'fetch', crossOrigin: 'anonymous' })
   useEffect(() => {
     const html = document.documentElement
     const prev = html.style.overflow
@@ -51,10 +62,10 @@ function World() {
   // A link to a project (/?book=slug) opens its book straight away.
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get('book')
-    if (slug && projects.some((p) => p.slug === slug)) useLibrary.getState().openBook(slug)
+    if (slug && projects.some((p) => p.slug === slug)) useLibrary.getState().openBook(slug, true)
   }, [])
 
-  // Global keys: Esc steps back, I opens the index, R resets the camera, ? shows controls.
+  // Global keys: Esc steps back, I opens the index, R steps on or off the tour, ? shows controls.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
@@ -67,11 +78,11 @@ function World() {
         if (s.helpOpen) s.setHelp(false)
         else if (s.greeting === 'talking') s.chooseGreeting(null)
         else if (s.indexOpen) s.openIndex(false)
-        else if (s.book) s.openZone('projects')
+        else if (s.book && s.reading) s.closeCase()
         else if (s.zone) s.closeZone()
         else if (s.intro) s.startExploring()
       } else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
-      else if ((e.key === 'r' || e.key === 'R') && !s.intro) s.resetCamera()
+      else if ((e.key === 'r' || e.key === 'R') && s.entry === 'inside') s.touring ? s.leaveTour() : s.goToStop(s.stop)
       else if (e.key === '?') s.setHelp(!s.helpOpen)
     }
     window.addEventListener('keydown', onKey)
@@ -80,13 +91,20 @@ function World() {
 
   return (
     <div className="lib-root" data-reduced-motion={prefersReducedMotion()}>
+      <h1 className="sr-only">Hridya Sharma · The Living Library</h1>
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
+      <div className="lib-vignette" aria-hidden />
+      {/* Under the controls, so the index works before the world has loaded. */}
+      <Arrival />
       <div className="pointer-events-none absolute inset-0 [&>*]:pointer-events-auto">
+        <TourOverlay />
         <Hud />
-        <DeskHint />
+        <TourNav />
+        <WanderHint coarse={isCoarse()} />
         <Joystick />
+        <BookGuide />
         <ZonePanel />
         <Dialogue />
         <DialogueReply />
@@ -95,19 +113,8 @@ function World() {
         <HelpCard />
       </div>
       <Tooltip />
-      <LoadingVeil />
       <noscript>This page needs JavaScript.</noscript>
     </div>
-  )
-}
-
-/** After walking in: a quiet nudge toward the front desk, gone once she has said hello. */
-function DeskHint() {
-  const show = useLibrary((s) => s.entry === 'inside' && s.greeting === 'pending')
-  return (
-    <p data-show={show} className="lib-fade pointer-events-none absolute bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-[#f6eedd]/90 px-5 py-2 font-serif text-[1.02rem] text-[#33493a] shadow-sm pointer-coarse:bottom-44 pointer-coarse:w-[calc(100%-2rem)] pointer-coarse:max-w-sm pointer-coarse:rounded-2xl pointer-coarse:text-center">
-      The librarian is at the front desk, on your right. {isCoarse() ? 'Drag to look, use the joystick to walk.' : 'Drag to look, WASD to walk.'}
-    </p>
   )
 }
 
@@ -119,6 +126,9 @@ function LiteLibrary() {
         <p className="lib-kicker">The Living Library · text edition</p>
         <h1 className="lib-title mt-2 text-[2.6rem]">Hey, I’m Hridya!</h1>
         <p className="mt-3 text-[1.05rem] leading-relaxed">I’ve made a little world out of the things I love. This is the same library as a plain page: every shelf, nothing to load.</p>
+        <div className="mt-6 max-w-md">
+          <Links />
+        </div>
         <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[0.95rem]">
           <a className="lib-link" href="/">
             Try the 3D library
@@ -126,7 +136,7 @@ function LiteLibrary() {
         </p>
         <nav aria-label="Shelves" className="mt-8 flex flex-wrap gap-2">
           {ZONES.map((z) => (
-            <a key={z.id} href={`#${z.id}`} className="lib-tag !py-1 !text-[0.72rem]">
+            <a key={z.id} href={`#${z.id}`} className="lib-tag !py-1">
               {z.label}
             </a>
           ))}

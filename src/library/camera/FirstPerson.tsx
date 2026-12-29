@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { useLibrary } from '../store'
 import { EYE, walkable } from '../world/worldLayout'
 import { camLock } from './lock'
+import { standable } from './tourPath'
 
 // Inside the reading room: drag to look around, WASD / arrow keys or the touch joystick to walk. Movement is eased and stays on the
 // walkable floor, sliding along furniture rather than stopping dead. Click-to-walk arrives in stage 2.
@@ -31,6 +32,16 @@ export function FirstPerson() {
     }
     const move = (ev: PointerEvent) => {
       if (!drag || ev.pointerId !== drag.id || camLock.busy) return
+      if (useLibrary.getState().touring) {
+        // A real drag wanders off the tour; a click doesn't, nor does a vertical swipe (that's the next stop).
+        const dx = Math.abs(ev.clientX - drag.x)
+        const dy = Math.abs(ev.clientY - drag.y)
+        if (ev.pointerType === 'touch' ? dx < 24 || dx < dy * 1.5 : dx + dy < 8) return
+        useLibrary.getState().leaveTour()
+        camLock.resync = true
+        drag = { id: drag.id, x: ev.clientX, y: ev.clientY }
+        return
+      }
       yaw.current += (ev.clientX - drag.x) * LOOK
       pitch.current = THREE.MathUtils.clamp(pitch.current + (ev.clientY - drag.y) * LOOK, -1.1, 1.1)
       drag = { id: drag.id, x: ev.clientX, y: ev.clientY }
@@ -41,7 +52,7 @@ export function FirstPerson() {
     const kd = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return
-      keys.current.add(ev.key.toLowerCase())
+      if (!ev.repeat) keys.current.add(ev.key.toLowerCase())
     }
     const ku = (ev: KeyboardEvent) => keys.current.delete(ev.key.toLowerCase())
     el.addEventListener('pointerdown', down)
@@ -64,6 +75,16 @@ export function FirstPerson() {
 
   useFrame((_, dt) => {
     if (!active || camLock.busy) return
+    const lib = useLibrary.getState()
+    // Reaching the desk ends the walk, even with the key still held.
+    if (lib.greeting === 'approaching') keys.current.clear()
+    if (lib.touring) {
+      if (lib.zone || lib.indexOpen || lib.helpOpen) return
+      const walking = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].some((k) => keys.current.has(k))
+      if (!walking) return
+      lib.leaveTour()
+      camLock.resync = true
+    }
     if (camLock.resync) {
       const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ')
       yaw.current = e.y
@@ -84,6 +105,12 @@ export function FirstPerson() {
     want.multiplyScalar(SPEED)
     vel.current.lerp(want, 1 - Math.exp(-dt * 8))
     const p = camera.position
+    // The tour leans in closer than anyone can stand: step back to the floor first.
+    if (!walkable(p.x, p.z)) {
+      const spot = standable(p.x, p.z)
+      p.lerp(spot.setY(p.y), 1 - Math.exp(-dt * 9))
+      if (Math.hypot(p.x - spot.x, p.z - spot.z) < 0.01) p.set(spot.x, p.y, spot.z)
+    }
     const nx = p.x + vel.current.x * dt
     const nz = p.z + vel.current.y * dt
     if (walkable(nx, nz)) p.set(nx, p.y, nz)

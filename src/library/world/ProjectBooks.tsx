@@ -36,7 +36,7 @@ export function ProjectBooks() {
   return (
     <group name="project_books">
       {projects.map((p, i) => (
-        <ProjectBook key={p.slug} project={p} index={i} />
+        <ProjectBook key={p.slug} project={p} index={i} home={homeOf(i)} present={BOOK_PRESENT} size={BOOK} />
       ))}
       {/* brass bookends */}
       <RBox size={[0.02, 0.22, 0.22]} position={[SHELF.pos[0] - 1.26, rowY + 0.11, shelfFront - 0.13]} mat="brass" radius={0.006} />
@@ -72,7 +72,10 @@ function ShelfPlaque() {
   )
 }
 
-function ProjectBook({ project, index }: { project: Project; index: number }) {
+type BookSize = { t: number; h: number; d: number }
+
+/** One case study as a real book. `home` is its place on the shelf, `present` where it is held up when chosen. */
+export function ProjectBook({ project, index, home: at, present, size: BOOK }: { project: Project; index: number; home: THREE.Vector3; present: THREE.Vector3; size: BookSize }) {
   const group = useRef<THREE.Group>(null)
   const cover = useRef<THREE.Group>(null)
   const active = useLibrary((s) => s.book === project.slug)
@@ -80,11 +83,12 @@ function ProjectBook({ project, index }: { project: Project; index: number }) {
   const openBook = useLibrary((s) => s.openBook)
   const setHover = useLibrary((s) => s.setHover)
   const clearHover = useLibrary((s) => s.clearHover)
-  const home = useMemo(() => homeOf(index), [index])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const home = useMemo(() => at.clone(), [at.x, at.y, at.z])
   const colour = COVERS[index % COVERS.length]
 
   const spine = useCanvasTexture(
-    128,
+    Math.round((488 * BOOK.t) / BOOK.h),
     488,
     (ctx, w, h) => {
       ctx.fillStyle = colour
@@ -175,13 +179,13 @@ function ProjectBook({ project, index }: { project: Project; index: number }) {
     if (active) {
       const tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } })
       if (quick) {
-        g.position.copy(BOOK_PRESENT)
+        g.position.copy(present)
         g.rotation.set(-0.18, -Math.PI / 2 + 0.25, 0)
         c.rotation.y = -2.55
         return
       }
       tl.to(g.position, { z: home.z + 0.4, duration: 0.35, ease: 'power2.out' })
-        .to(g.position, { x: BOOK_PRESENT.x, y: BOOK_PRESENT.y, z: BOOK_PRESENT.z, duration: 0.8 })
+        .to(g.position, { x: present.x, y: present.y, z: present.z, duration: 0.8 })
         .to(g.rotation, { x: -0.18, y: -Math.PI / 2 + 0.25, duration: 0.8 }, '<')
         .to(c.rotation, { y: -2.55, duration: 0.7, ease: 'power3.out' }, '-=0.15')
       return () => {
@@ -204,7 +208,7 @@ function ProjectBook({ project, index }: { project: Project; index: number }) {
     return () => {
       tl.kill()
     }
-  }, [active, home])
+  }, [active, home, present])
 
   // A small nudge on hover while it is on the shelf.
   useEffect(() => {

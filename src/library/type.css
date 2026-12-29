@@ -1,0 +1,59 @@
+/* The library's own typefaces, leaving the site's other pages alone. Fraunces sets the titles (its optical sizes give
+   fine hairlines at headline size and sturdy ones on a label) and EB Garamond, the face already printed on the books
+   and signs of the 3D room, sets everything that is read. */
+@import '@fontsource-variable/fraunces/opsz.css';
+
+.lib-root,
+.lib-paper {
+  --font-title: 'Fraunces Variable', 'EB Garamond Variable', Georgia, serif;
+  --font-sans: 'EB Garamond Variable', Garamond, Georgia, serif;
+  --font-ui: var(--font-sans);
+  --font-display: var(--font-title);
+  /* The lending card is a printed form, and the workstation a computer: they keep the site's own faces. */
+  --font-form: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: normal;
+}
+/* On paper nothing is set in mono, including components borrowed from the rest of the site. */
+.lib-paper {
+  --font-mono: var(--font-sans);
+  font-size: 1.1rem;
+  font-weight: 450;
+  line-height: 1.5;
+}
+.lib-screen {
+  --font-title: var(--font-form);
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --font-sans: var(--font-form);
+  --font-ui: var(--font-form);
+  --font-display: var(--font-form);
+  font-family: var(--font-form);
+}
+
+.lib-title {
+  font-family: var(--font-title);
+  font-weight: 500;
+  letter-spacing: -0.022em;
+  line-height: 1.08;
+}
+/* The names of things in a list: a step below a heading. */
+.lib-name {
+  font-family: var(--font-title);
+  font-size: 1.12rem;
+  font-weight: 550;
+  letter-spacing: -0.008em;
+  line-height: 1.25;
+}
+/* What a heading or a name is about, in the italic of a running head. */
+.lib-kicker {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-style: italic;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.lib-note {
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: var(--soft);
+}

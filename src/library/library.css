@@ -1,166 +1,193 @@
-/* The Living Library: overlays drawn over the 3D room. */
+/* The Living Library: overlays drawn over the 3D room. What speaks or guides (Hridya, the tour's controls) is walnut
+   furniture; what names a thing is a paper label in a brass holder; what is read is paper. */
+@import './type.css';
+
+.lib-root,
+.lib-paper {
+  --walnut: #4a2816;
+  --walnut-dark: #24140b;
+  --brass: #c9a25c;
+  --brass-dark: #8a6630;
+  --lamplight: #f8ecd2;
+  --cloth: #26402f;
+  --oxblood: #7c2a28;
+  --sheet: #faf3e2;
+  --soft: #685642;
+  --rule: #d3c09a;
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='720' height='240'><filter id='g' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.005 .16' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1 0 0 0 0 .04 0 0 0 0 .02 1.9 0 0 0 -.68'/></filter><rect width='720' height='240' filter='url(%23g)'/></svg>");
+}
 
 .lib-root {
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  overflow: clip; /* not `hidden`: focusing something off-screen would still scroll that */
   background:
     radial-gradient(120% 90% at 50% 40%, #3a2e24 0%, #241c16 55%, #18130f 100%);
-  color: #2c2a26;
-  font-family: var(--font-sans);
+  color: #2b2119;
   -webkit-tap-highlight-color: transparent;
 }
 
 .lib-root canvas {
   touch-action: none;
 }
-
-/* Parchment theme: re-points the site's colour tokens so existing components (the contact form) read as ink on paper. */
-.lib-paper {
-  --color-paper: #f6eedd;
-  --color-paper-deep: #ece0c6;
-  --color-card: #efe4cc;
-  --color-ink: #2c2a26;
-  --color-muted: #6b6457;
-  --color-line: #d8c9a8;
-  --color-accent: #33493a;
-  --color-cobalt: #33493a;
-  --color-cobalt-deep: #4a6650;
-  --color-tangerine: #b9693f;
-  --color-lavender: #8a6a3f;
-  background: #f6eedd;
-  color: #2c2a26;
+/* The corners of the room fall away a little. */
+.lib-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(farthest-corner, transparent 57%, rgba(0, 0, 0, 0.04) 64%, rgba(0, 0, 0, 0.085) 71%, rgba(0, 0, 0, 0.145) 78%, rgba(0, 0, 0, 0.215) 85%, rgba(0, 0, 0, 0.3) 92%, rgba(0, 0, 0, 0.4));
 }
 
-/* Screen theme: the workstation monitor keeps the site's original graphite palette. */
+/* Parchment: re-points the site's colour tokens so existing components (the contact form) read as ink on paper. */
+.lib-paper {
+  --color-paper: #f4ead3;
+  --color-paper-deep: #ecdfc2;
+  --color-card: #faf3e2;
+  --color-ink: #2b2119;
+  --color-muted: #685642;
+  --color-line: #d3c09a;
+  --color-accent: #7c2a28;
+  --color-cobalt: #26402f;
+  --color-cobalt-deep: #3a5a45;
+  --color-tangerine: #7c2a28;
+  --color-lavender: #685642;
+  background: #f4ead3;
+  color: #2b2119;
+}
+.lib-paper ::selection {
+  background: rgba(201, 162, 92, 0.45);
+}
+
+/* The workstation keeps the site's original graphite palette, restated for the text version, where it sits on parchment. */
 .lib-screen {
+  --color-paper: #151618;
+  --color-paper-deep: #222427;
+  --color-card: #222427;
+  --color-ink: #e7e4db;
+  --color-muted: #959891;
+  --color-line: #2e3034;
+  --color-accent: #d5e58a;
+  --color-cobalt: #d5e58a;
+  --color-cobalt-deep: #e4efb3;
+  --color-tangerine: #d5e58a;
+  --color-lavender: #b9c08f;
   background: #151618;
   color: #e7e4db;
 }
 
-.lib-card {
-  border-radius: 18px;
+/* ------------------------------------------------------------------------------------------------ Shared materials */
+
+.lib-walnut {
+  border-radius: 4px;
+  background: var(--grain) 0 0 / 720px 240px var(--walnut);
+  color: var(--lamplight);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.5) inset,
-    0 18px 50px -18px rgba(20, 12, 6, 0.55),
-    0 2px 6px rgba(20, 12, 6, 0.18);
+    inset 0 0 0 1px rgba(201, 162, 92, 0.5),
+    inset 0 2px 0 1px rgba(255, 214, 150, 0.12),
+    0 10px 24px -10px rgba(12, 6, 2, 0.8);
+}
+
+/* A slip of paper in a brass holder: the face of a catalogue drawer, the edge of a shelf. */
+.lib-label {
+  display: block;
+  border: 3px solid var(--brass);
+  border-color: #dcb871 var(--brass) #a97f40;
+  border-radius: 3px;
+  background: var(--sheet);
+  color: #2b2119;
+  box-shadow:
+    inset 0 2px 2px rgba(60, 36, 12, 0.4),
+    0 1px 2px rgba(12, 6, 2, 0.7);
 }
 
 .lib-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  padding: 0.7rem 1.15rem;
-  font-weight: 500;
-  font-size: 0.95rem;
+  border-radius: 3px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 550;
+  font-size: 1.1rem;
+  line-height: 1.35;
   transition:
     transform 0.2s var(--ease-out-expo),
     background-color 0.2s,
-    box-shadow 0.2s;
+    color 0.2s;
 }
 .lib-btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 .lib-btn:active {
   transform: translateY(1px);
 }
-.lib-btn:focus-visible,
-.lib-icon-btn:focus-visible,
-.lib-link:focus-visible {
-  outline: 2px solid #b9693f;
-  outline-offset: 3px;
-}
 .lib-btn-primary {
-  background: #33493a;
-  color: #f6eedd;
-  box-shadow: 0 6px 16px -8px rgba(30, 45, 35, 0.8);
+  background: var(--cloth);
+  color: var(--lamplight);
+  box-shadow:
+    inset 0 0 0 1px rgba(201, 162, 92, 0.55),
+    0 3px 6px -2px rgba(20, 12, 6, 0.5);
 }
 .lib-btn-primary:hover {
-  background: #3d5645;
+  background: #325340;
 }
 .lib-btn-ghost {
-  background: rgba(51, 73, 58, 0.08);
-  color: #33493a;
+  color: var(--cloth);
+  box-shadow: inset 0 0 0 1px rgba(38, 64, 47, 0.5);
 }
 .lib-btn-ghost:hover {
-  background: rgba(51, 73, 58, 0.14);
+  background: var(--cloth);
+  color: var(--lamplight);
 }
 
 .lib-icon-btn {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 999px;
-  background: rgba(246, 238, 221, 0.92);
-  color: #33493a;
-  box-shadow: 0 6px 18px -8px rgba(20, 12, 6, 0.6);
-  transition:
-    transform 0.2s var(--ease-out-expo),
-    background-color 0.2s;
+  width: 2.75rem;
+  height: 2.75rem;
+  transition: transform 0.2s var(--ease-out-expo);
+}
+.lib-icon-btn > svg {
+  transition: color 0.2s;
 }
 .lib-icon-btn:hover {
-  transform: translateY(-1px);
-  background: #fffaf0;
+  transform: translateY(-2px);
+}
+.lib-icon-btn:hover > svg {
+  color: #f0cf8d;
+}
+.lib-icon-btn:active {
+  transform: translateY(1px);
 }
 
 .lib-link {
-  color: #33493a;
+  color: var(--cloth);
   text-decoration: underline;
-  text-decoration-color: rgba(51, 73, 58, 0.35);
+  text-decoration-color: rgba(38, 64, 47, 0.4);
   text-underline-offset: 3px;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
 }
 .lib-link:hover {
-  text-decoration-color: #b9693f;
-  color: #7a3b2a;
+  text-decoration-color: currentColor;
+  color: var(--oxblood);
 }
 
-.lib-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.12rem 0.55rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  background: rgba(51, 73, 58, 0.1);
-  color: #33493a;
+:is(.lib-btn, .lib-link, .lib-page button, .lib-page summary, .lib-catalogue button):focus-visible {
+  outline: 2px solid var(--oxblood);
+  outline-offset: 3px;
 }
-.lib-tag-draft {
-  background: rgba(185, 105, 63, 0.14);
-  color: #8a4a2a;
-}
-
-.lib-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8a6a3f;
-}
-
-.lib-title {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
-}
-
-/* Notebook pages in the research corner. */
-.lib-notebook {
-  background-color: #f8f1e2;
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(74, 102, 80, 0.14) 27px, rgba(74, 102, 80, 0.14) 28px);
-  border-left: 3px solid rgba(185, 105, 63, 0.35);
+:is(.lib-walnut, .lib-headline) :is(button, a):not(.lib-catalogue *):focus-visible,
+.lib-icon-btn:focus-visible {
+  outline: 2px solid #f4d899;
+  outline-offset: 3px;
 }
 
 .lib-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(51, 73, 58, 0.35) transparent;
+  scrollbar-color: rgba(104, 86, 66, 0.5) transparent;
 }
 
 /* Overlay enter/leave. */
@@ -171,31 +198,1446 @@
 }
 .lib-fade[data-show='false'] {
   opacity: 0;
-  transform: translateY(14px) scale(0.98);
+  transform: translateY(14px);
   pointer-events: none;
 }
 
-.lib-drawer {
+/* ------------------------------------------------------------------------------- The welcome: an invitation, plate-marked */
+
+.lib-invite {
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 9px #f4ead3,
+    inset 0 0 0 10px rgba(138, 102, 48, 0.6),
+    inset 0 0 0 12px #f4ead3,
+    inset 0 0 0 13px rgba(138, 102, 48, 0.3),
+    0 24px 48px -18px rgba(8, 10, 20, 0.8);
+}
+
+/* ------------------------------------------------------- Hridya speaking: words beside her, answers in the book */
+
+.lib-welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none !important;
+  outline: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.lib-welcome[data-show='true'][data-placed='true'] {
+  opacity: 1;
+}
+.lib-said {
+  position: absolute;
+  left: var(--bx);
+  top: var(--by);
+  translate: 0 -50%;
+  width: 17rem;
+  font-family: var(--font-title);
+  font-size: 1.55rem;
+  font-weight: 430;
+  letter-spacing: -0.012em;
+  line-height: 1.22;
+  color: #f9f0dc;
+  text-wrap: balance;
+  text-shadow:
+    0 1px 2px rgba(20, 11, 5, 0.9),
+    0 0 18px rgba(20, 11, 5, 0.9);
+}
+.lib-said > span {
+  display: block;
+}
+.lib-said > span:first-child {
+  margin-bottom: 0.15em;
+  font-size: 2.1rem;
+  font-weight: 500;
+}
+/* Shade enough to read by, with no edge to it. */
+.lib-said::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4.5rem -5.5rem;
+  background: radial-gradient(closest-side, rgba(24, 15, 8, 0.82), rgba(24, 15, 8, 0.6) 50%, rgba(24, 15, 8, 0.2) 78%, transparent);
+}
+/* No room beside her: over her head instead. */
+@media (max-width: 1023px), (max-aspect-ratio: 11/10) {
+  .lib-welcome .lib-said {
+    left: 50%;
+    top: max(5.2rem, calc(var(--ay) - 1rem));
+    translate: -50% max(-100%, calc(5.2rem - var(--ay) + 1rem));
+    width: min(21rem, calc(100% - 2.5rem));
+    font-size: 1.35rem;
+    text-align: center;
+  }
+}
+.lib-answers {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  padding: 0.15em 0.6em 0.35em 0.7em;
+  transform-origin: 0 0;
+  font-family: var(--font-hand);
+  font-weight: 650;
+  line-height: 1;
+  color: #22304c;
+}
+.lib-answers li {
+  display: grid;
+  border-bottom: 1px solid rgba(60, 90, 140, 0.24);
+}
+.lib-answers li:last-child {
+  border-color: transparent;
+}
+.lib-answers button {
+  pointer-events: auto;
+  text-align: left;
+  white-space: nowrap;
+  outline: none;
+  transition: color 0.15s;
+}
+.lib-answers button:disabled {
+  pointer-events: none;
+}
+.lib-answers button > span {
+  position: relative;
+  display: inline-block;
+  padding: 0.12em 0.1em 0.1em 0;
+  clip-path: inset(-20% 100% -30% 0);
+  transform-origin: 0 60%;
+  transition: scale 0.3s var(--ease-out-expo);
+}
+.lib-answers[data-written='true'] button > span {
+  clip-path: inset(-20% -10% -30% 0);
   transition:
-    transform 0.55s var(--ease-out-expo),
-    opacity 0.4s;
+    clip-path 0.42s calc(var(--i) * 0.13s) ease-out,
+    scale 0.3s var(--ease-out-expo);
+}
+/* Underlined in red pen. */
+.lib-answers button > span::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.06em;
+  height: 0.09em;
+  border-radius: 50%;
+  background: currentColor;
+  rotate: -1deg;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition: scale 0.28s var(--ease-out-expo);
+}
+.lib-answers button:is(:hover, :focus-visible) {
+  color: #a5331f;
+}
+.lib-answers button:is(:hover, :focus-visible) > span {
+  scale: 1.09;
+}
+.lib-answers button:is(:hover, :focus-visible) > span::after {
+  scale: 1 1;
+}
+/* Her reply, after a choice. */
+.lib-reply {
+  left: 2rem;
+  top: 6.5rem;
+  z-index: 30;
+  translate: none;
+  pointer-events: none !important;
+  transition:
+    opacity 0.3s,
+    translate 0.6s var(--ease-out-expo);
+}
+.lib-reply[data-show='false'] {
+  opacity: 0;
+  translate: -1.5rem 0;
+}
+@media (max-width: 767px) {
+  .lib-reply {
+    left: 1.25rem;
+    top: 5rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* --------------------------------------------------------------------------- A shelf's contents: a book off that shelf */
+
+.lib-drawer {
+  transform: perspective(1800px) translateX(0) rotateY(0);
+  transform-origin: 100% 50%;
+  transition:
+    transform 0.7s var(--ease-out-expo),
+    opacity 0.3s;
 }
 .lib-drawer[data-show='false'] {
-  transform: translateX(calc(100% + 32px));
+  transform: perspective(1800px) translateX(calc(100% + 40px)) rotateY(-35deg);
   opacity: 0;
   pointer-events: none;
+  transition:
+    transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.3),
+    opacity 0.2s 0.25s;
+}
+/* Its boards, in green cloth, show past the edge of the pages. */
+.lib-volume {
+  border-radius: 3px 6px 6px 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(rgba(0, 0, 0, 0.13) 0 1px, transparent 1px 3px),
+    var(--cloth);
+  padding: 9px 16px 9px 0;
+  box-shadow:
+    inset -1px 0 0 rgba(255, 255, 255, 0.14),
+    0 24px 60px -16px rgba(10, 5, 2, 0.85);
+}
+.lib-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  border-radius: 0 2px 2px 0;
+}
+/* The rest of the pages, stacked beneath this one. */
+.lib-volume .lib-page {
+  box-shadow:
+    1px 0 #b59d72,
+    3px 0 #efe2c4,
+    4px 0 #b59d72,
+    6px 0 #e9dab8,
+    7px 0 #a88f63,
+    9px 3px 5px 1px rgba(8, 14, 10, 0.55);
+}
+/* The page curving into the spine. */
+.lib-volume .lib-page::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: 26px;
+  background: linear-gradient(90deg, rgba(74, 48, 20, 0.42), rgba(74, 48, 20, 0.12) 45%, transparent);
+  pointer-events: none;
+}
+.lib-page-head {
+  margin: 0 1.9rem;
+  border-bottom: 3px double #b59d72;
+  padding: 1.5rem 3.6rem 0.9rem 0;
+}
+.lib-page-body {
+  flex: 1;
+  min-height: 0;
+  padding: 1.3rem 1.9rem 3rem;
+}
+.lib-turn {
+  animation: lib-turn 0.5s var(--ease-out-expo) both;
+}
+@keyframes lib-turn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+/* The bookmark closes the book. It hangs from the top edge and slips further out under the pointer. */
+.lib-ribbon {
+  position: absolute;
+  z-index: 2;
+  right: 1.5rem;
+  top: -0.9rem;
+  display: grid;
+  place-items: end center;
+  width: 2.75rem;
+  height: 5rem;
+  padding-bottom: 1.45rem;
+  color: #fbeedd;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+.lib-ribbon::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 16% 84%, rgba(0, 0, 0, 0.22)),
+    var(--oxblood);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.85rem), 0 100%);
+}
+.lib-ribbon:hover {
+  transform: translateY(0.6rem);
+}
+.lib-ribbon:active {
+  transform: translateY(0.2rem);
+}
+.lib-volume .lib-ribbon:focus-visible {
+  outline-offset: -5px;
+  outline-color: #fbeedd;
+}
+/* The workstation is a monitor instead. */
+.lib-monitor {
+  border-radius: 10px;
+  background: #2a2826;
+  padding: 12px 12px 26px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 24px 60px -16px rgba(10, 5, 2, 0.85);
+}
+.lib-monitor::after {
+  content: '';
+  position: absolute;
+  right: 24px;
+  bottom: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d5e58a;
+}
+.lib-monitor .lib-page {
+  border-radius: 3px;
+}
+.lib-monitor .lib-page-head {
+  border-bottom: 1px solid #2e3034;
+}
+.lib-monitor .lib-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-style: normal;
+  color: #a3a69f;
+}
+.lib-monitor .lib-icon-btn {
+  position: absolute;
+  right: 1.2rem;
+  top: 1.2rem;
+  border-radius: 4px;
+  background: #222427;
+  color: #e7e4db;
 }
 @media (max-width: 767px) {
   .lib-drawer[data-show='false'] {
-    transform: translateY(calc(100% + 32px));
+    transform: translateY(calc(100% + 40px));
   }
+  .lib-drawer {
+    transform: none;
+  }
+  .lib-volume {
+    border-radius: 6px 6px 0 0;
+    padding: 8px 8px 0 0;
+  }
+  .lib-volume .lib-page {
+    box-shadow:
+      1px 0 #b59d72,
+      2px 0 #efe2c4,
+      3px 0 #a88f63;
+  }
+  .lib-monitor {
+    border-radius: 10px 10px 0 0;
+    padding: 9px 9px 0;
+  }
+  .lib-monitor::after {
+    display: none;
+  }
+  .lib-page-head {
+    margin-inline: 1.35rem;
+  }
+  .lib-page-body {
+    padding-inline: 1.35rem;
+  }
+  .lib-ribbon {
+    right: 1rem;
+  }
+}
+
+/* ----------------------------------------------------------------------------------------- What is printed on the page */
+
+.lib-section {
+  margin-top: 2.6rem;
+}
+.lib-section:first-child {
+  margin-top: 0;
+}
+.lib-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin-bottom: 0.9rem;
+}
+
+/* Entries under one another, ruled off like a ledger. */
+.lib-rows > li {
+  border-top: 1px solid var(--rule);
+  padding: 0.95rem 0;
+}
+.lib-rows > li:last-child {
+  padding-bottom: 0;
+}
+
+/* Projects stand on their shelves, in the cloth they wear in the room. */
+.lib-shelved > li {
+  border-bottom: 5px solid #5e3a22;
+  box-shadow: 0 5px 5px -4px rgba(50, 28, 10, 0.6);
+}
+.lib-shelved > li + li {
+  margin-top: 1.2rem;
+}
+.lib-shelved > li > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.lib-book {
+  display: grid;
+  grid-template-columns: 2.9rem 1fr;
+  gap: 1.1rem;
+}
+.lib-book > :last-child {
+  padding-bottom: 0.9rem;
+}
+.lib-spine {
+  display: flex;
+  justify-content: center;
+  border-radius: 3px 3px 0 0;
+  background:
+    linear-gradient(90deg, rgba(43, 29, 20, 0.34), transparent 24% 72%, rgba(43, 29, 20, 0.24)),
+    linear-gradient(transparent 2.7rem, rgba(43, 29, 20, 0.6) 2.7rem calc(2.7rem + 1px), transparent 0),
+    linear-gradient(0deg, transparent 0.8rem, rgba(43, 29, 20, 0.45) 0.8rem calc(0.8rem + 1px), transparent 0),
+    var(--cover);
+  padding-top: 0.8rem;
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #2b1d14;
+  transform-origin: 50% 100%;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+.lib-shelved > li:nth-child(1) {
+  --cover: #d99a4e;
+}
+.lib-shelved > li:nth-child(2) {
+  --cover: #cfc3ab;
+}
+.lib-shelved > li:nth-child(3) {
+  --cover: #cd7f58;
+}
+.lib-shelved > li:nth-child(4) {
+  --cover: #a9b48a;
+}
+.lib-shelved > li:nth-child(5) {
+  --cover: #e0bd6a;
+}
+/* Tipped out by its head, as you would take it. */
+.lib-shelved > li > :is(button, details):hover .lib-spine {
+  transform: rotate(-5deg);
+}
+.lib-book .lib-title {
+  transition: color 0.2s;
+}
+.lib-shelved > li > :is(button, details):hover .lib-book .lib-title {
+  color: var(--oxblood);
+}
+
+/* A catalogue card: red-ruled under its heading, punched for the rod. */
+.lib-catalogue {
+  position: relative;
+  border-radius: 2px;
+  background: var(--sheet);
+  padding: 0.8rem 1rem 2.1rem;
+  color: #2b2119;
+  box-shadow:
+    0 0 0 1px rgba(120, 90, 45, 0.28),
+    0 2px 5px -1px rgba(50, 28, 10, 0.35);
+}
+.lib-catalogue::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--hole, #d9c8a2);
+  box-shadow: inset 0 1px 2px rgba(50, 28, 10, 0.7);
+  translate: -50% 0;
+}
+.lib-catalogue-head {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.55rem;
+  border-bottom: 1px solid #b5473f;
+  padding-bottom: 0.35rem;
+  text-align: left;
+}
+
+/* Figures in ruled columns. */
+.lib-ledger {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 1rem 0;
+  border-block: 1px solid #b59d72;
+  padding: 0.8rem 0;
+}
+.lib-ledger > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  border-left: 1px solid var(--rule);
+  padding: 0 0.8rem;
+}
+
+/* The way through a system, stage by stage. */
+.lib-lanes > li {
+  position: relative;
+  padding: 0 0 1.05rem 1.5rem;
+}
+.lib-lanes > li::before {
+  content: '';
+  position: absolute;
+  left: 0.05rem;
+  top: 0.48rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid var(--oxblood);
+  border-radius: 50%;
+}
+.lib-lanes > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 0.31rem;
+  top: 1.2rem;
+  bottom: -0.36rem;
+  width: 1px;
+  background: var(--oxblood);
+}
+
+.lib-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #b8a274;
+  border-radius: 2px;
+  background: var(--sheet);
+  padding: 0.02rem 0.5rem 0.08rem;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-style: normal;
+  font-weight: 450;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+/* Not settled yet: pencilled in. */
+.lib-tag-draft {
+  border-style: dashed;
+  border-color: var(--oxblood);
+  background: none;
+  font-style: italic;
+  color: var(--oxblood);
+}
+
+/* Dividers standing above the notebook they open. */
+.lib-tabs {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid #b59d72;
+}
+.lib-tabs button {
+  flex: 1;
+  border: 1px solid #c9b385;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: #e5d5b0;
+  padding: 0.5rem 0.4rem 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 550;
+  line-height: 1.25;
+  color: #54432f;
+  transition: background-color 0.2s;
+}
+.lib-tabs button:hover {
+  background: #eee1c3;
+}
+.lib-tabs button[aria-selected='true'] {
+  margin-bottom: -1px;
+  border-color: #b59d72;
+  border-top: 3px solid var(--oxblood);
+  background: #f4ead3;
+  padding-bottom: calc(0.45rem + 1px);
+  color: #2b2119;
+}
+
+/* Dotted notebook paper with a red margin. */
+.lib-notebook {
+  border-radius: 2px 8px 8px 2px;
+  background:
+    linear-gradient(90deg, transparent 1.15rem, rgba(181, 71, 63, 0.55) 1.15rem calc(1.15rem + 1px), transparent 0),
+    radial-gradient(circle at 1px 1px, rgba(104, 86, 66, 0.26) 1px, transparent 1.2px) 0.5rem 0.5rem / 1.15rem 1.15rem,
+    var(--sheet);
+  padding: 1.1rem 1.1rem 1.2rem 2rem;
+  box-shadow:
+    0 0 0 1px rgba(120, 90, 45, 0.25),
+    0 2px 5px -1px rgba(50, 28, 10, 0.35);
+}
+.lib-date {
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--oxblood);
+}
+
+/* A motion before the house: two benches with the floor between them. */
+.lib-debates > li {
+  border-top: 4px solid var(--oxblood);
+  padding: 0.9rem 0 2.2rem;
+}
+.lib-benches {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+@media (min-width: 480px) {
+  .lib-benches {
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .lib-benches > :first-child {
+    padding-right: 1.2rem;
+  }
+  .lib-benches > :last-child {
+    border-left: 1px solid #b59d72;
+    padding-left: 1.2rem;
+  }
+}
+
+.lib-quote {
+  font-family: var(--font-title);
+  font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  text-indent: -0.42em; /* the opening quote hangs in the margin */
+  text-wrap: pretty;
+}
+
+/* A photograph tipped into the book, and one hung on the wall. */
+.lib-plate {
+  border: 7px solid #fdf9ee;
+  background: #fdf9ee;
+  box-shadow:
+    0 0 0 1px rgba(120, 90, 45, 0.3),
+    0 3px 8px -2px rgba(50, 28, 10, 0.5);
+}
+.lib-framed {
+  border: 8px solid #4a2c1a;
+  border-color: #5e3a22 #4a2c1a #38200f;
+  background: #fdf9ee;
+  padding: 10px;
+  box-shadow: 0 8px 14px -6px rgba(50, 28, 10, 0.7);
+}
+
+/* The contact form, written on lined paper instead of typed into boxes. */
+.lib-letter form {
+  border-top: 0;
+  padding-top: 0;
+}
+.lib-letter .label {
+  font-size: 1.06rem;
+  font-style: italic;
+  color: var(--soft);
+}
+.lib-letter label ~ span {
+  font-size: 0.98rem;
+}
+.lib-letter :is(input, textarea) {
+  margin-top: 0;
+  border: 0;
+  border-bottom: 1px solid #927a50;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 0.3rem 0.1rem;
+  font-size: 1.2rem;
+  color: #1d2f4a;
+}
+.lib-letter textarea {
+  background: repeating-linear-gradient(transparent 0 calc(2rem - 1px), rgba(146, 122, 80, 0.55) calc(2rem - 1px) 2rem) local;
+  padding-block: 0;
+  line-height: 2rem;
+}
+.lib-letter :is(input, textarea):hover {
+  border-color: #2b2119;
+}
+.lib-letter :is(input, textarea):focus {
+  border-color: var(--cloth);
+  background-color: rgba(255, 252, 240, 0.75);
+  box-shadow: 0 2px 0 var(--cloth);
+}
+.lib-letter [aria-invalid='true'] {
+  border-color: var(--oxblood);
+  box-shadow: 0 1px 0 var(--oxblood);
+}
+.lib-letter #cf-note {
+  font-size: 1rem;
+}
+.lib-letter button[type='submit'] {
+  border-color: transparent;
+  border-radius: 3px;
+  background: var(--cloth);
+  color: var(--lamplight);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 92, 0.55);
+}
+.lib-letter button[type='submit']:hover {
+  background: #325340;
+}
+
+/* ------------------------------------------------------------------ The index: a catalogue drawer pulled out, full of cards */
+
+.lib-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(18, 11, 6, 0.66);
+  padding: 0.75rem;
+  animation: lib-appear-scrim 0.3s ease-out both;
+}
+@keyframes lib-appear-scrim {
+  from {
+    opacity: 0;
+  }
+}
+.lib-scrim[data-show='false'] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease-in;
+}
+.lib-scrim > * {
+  transition: transform 0.24s ease-in;
+}
+.lib-tray {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 56rem;
+  max-height: 90vh;
+  border-radius: 5px;
+  padding: 1.2rem;
+  animation: lib-pull 0.6s var(--ease-out-expo) both;
+}
+/* Towards you, and back in. */
+@keyframes lib-pull {
+  from {
+    transform: translateY(-3rem) scale(0.94);
+  }
+}
+.lib-scrim[data-show='false'] .lib-tray {
+  transform: translateY(-2rem) scale(0.96);
+}
+.lib-tray-front {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.lib-tray-front .lib-label {
+  width: fit-content;
+  padding: 0.35rem 1.1rem 0.5rem;
+}
+.lib-well {
+  min-height: 0;
+  margin-top: 1.1rem;
+  border-radius: 3px;
+  background: #1a0e07;
+  padding: 0.9rem;
+  box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.7);
+  scrollbar-color: rgba(201, 162, 92, 0.6) transparent;
+}
+.lib-well .lib-catalogue {
+  --hole: #1a0e07;
+  transition: transform 0.3s var(--ease-out-expo);
+}
+.lib-well .lib-catalogue:is(:hover, :focus-within) {
+  transform: translateY(-4px);
+}
+.lib-well .lib-catalogue-head:hover .lib-title {
+  color: var(--oxblood);
+}
+.lib-walnut .lib-link:not(.lib-catalogue *) {
+  color: #f4dcab;
+  text-decoration-color: rgba(244, 220, 171, 0.5);
+}
+
+/* ------------------------------------------------------------------------------ The controls: a notice pinned to the wall */
+
+.lib-notice {
+  position: relative;
+  border-radius: 1px;
+  padding: 2.4rem 1.9rem 1.8rem;
+  box-shadow: 0 26px 40px -14px rgba(8, 4, 1, 0.85);
+  transform-origin: 50% 0;
+  animation: lib-hang 0.7s var(--ease-out-expo) both;
+}
+@keyframes lib-hang {
+  from {
+    transform: translateY(-1.5rem) rotate(-4deg);
+  }
+  45% {
+    transform: rotate(1.2deg);
+  }
+}
+.lib-scrim[data-show='false'] .lib-notice {
+  transform: translateY(2.5rem) rotate(3deg);
+}
+.lib-notice::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0.7rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff0c4, #c79343 55%, #7d5520);
+  box-shadow: 1px 5px 5px rgba(40, 22, 6, 0.6);
+  translate: -50% 0;
+}
+.lib-notice dl {
+  margin-top: 1rem;
+  border-top: 3px double #b59d72;
+}
+.lib-notice dl > div {
+  display: grid;
+  grid-template-columns: 9.4rem 1fr;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid var(--rule);
+  padding: 0.42rem 0 0.48rem;
+}
+.lib-notice dt {
+  font-family: var(--font-title);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------------------------------------ Over the open room */
+
+.lib-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding: 0 1rem;
+  color: #f0cf8d;
+}
+.lib-sign b {
+  font-family: var(--font-title);
+  font-size: 1.1rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  color: var(--lamplight);
+}
+.lib-sign span {
+  font-size: 1.04rem;
+  font-style: italic;
+  color: #e5cfa3;
+}
+/* Her name gives way where the bar is short of room. */
+@media (max-width: 639px), (min-width: 1200px) and (max-width: 1399px) {
+  .lib-sign span {
+    display: none;
+  }
+}
+/* A shelf-edge label, following the pointer. */
+.lib-shelf-label {
+  padding: 0.3rem 0.75rem 0.4rem;
+  animation: lib-tip 0.22s var(--ease-out-expo) both;
+  transform-origin: 0 0;
+}
+@keyframes lib-tip {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+.lib-shelf-label span {
+  display: block;
+  font-size: 0.98rem;
+  font-style: italic;
+  line-height: 1.25;
+  color: var(--soft);
+}
+.lib-joystick {
+  position: absolute;
+  bottom: 2rem;
+  left: 2rem;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: rgba(36, 20, 11, 0.62);
+  box-shadow:
+    inset 0 0 0 2px rgba(201, 162, 92, 0.75),
+    inset 0 0 0 1.35rem rgba(36, 20, 11, 0.4);
+  touch-action: none;
+}
+.lib-joystick > div {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #f7e3b0, #c9a25c 50%, #8a6630);
+  box-shadow: 0 5px 9px rgba(10, 5, 2, 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lib-fade,
+  .lib-welcome,
+  .lib-reply,
   .lib-drawer,
   .lib-btn,
-  .lib-icon-btn {
+  .lib-icon-btn,
+  .lib-ribbon,
+  .lib-spine,
+  .lib-answers :is(button, span),
+  .lib-answers span::after,
+  .lib-catalogue {
     transition: none !important;
+  }
+  .lib-turn,
+  .lib-scrim,
+  .lib-tray,
+  .lib-notice,
+  .lib-shelf-label {
+    animation: none;
+  }
+}
+
+/* The large words over the room: a tour stop's title, or the open shelf's name in the space its panel leaves free. */
+.lib-headline {
+  position: absolute;
+  left: 2rem;
+  bottom: 2.25rem;
+  max-width: calc(100vw - 4rem);
+  pointer-events: none !important;
+  font-size: clamp(3rem, 8.4vw, 8.5rem);
+  color: #f9f0dc;
+  isolation: isolate;
+  text-shadow:
+    0 2px 30px rgba(24, 15, 8, 0.65),
+    0 1px 3px rgba(24, 15, 8, 0.5);
+}
+/* Shade behind the words, so they read over sunlit floor as well as dark shelves. */
+.lib-headline::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -14rem -16rem -10rem -12rem;
+  background: radial-gradient(closest-side, rgba(24, 15, 8, 0.8), rgba(24, 15, 8, 0.55) 45%, rgba(24, 15, 8, 0.18) 75%, transparent);
+  transition: opacity 0.5s;
+}
+.lib-headline:not(:has(.lib-title))::before {
+  opacity: 0;
+}
+.lib-headline .lib-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.24em;
+  line-height: 0.92;
+}
+.lib-headline[data-panel] {
+  --free: calc(100vw - min(560px, 44vw) - 5rem);
+  width: var(--free);
+  font-size: clamp(2.2rem, calc(var(--free) * 0.165), 7rem);
+}
+.lib-headline[data-panel='wide'] {
+  --free: calc(100vw - min(860px, 62vw) - 5rem);
+}
+.lib-headline[data-panel] .lib-title {
+  flex-direction: column;
+}
+.lib-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.5rem;
+  margin-top: 1.1rem;
+  font-size: 1.1rem;
+  animation: lib-rise 0.6s 0.35s var(--ease-out-expo) both;
+}
+.lib-caption p {
+  max-width: 30rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.lib-btn-light {
+  display: inline-flex;
+  pointer-events: auto;
+  font-weight: 600;
+  text-shadow: none;
+}
+.lib-btn-light svg {
+  transition: transform 0.3s var(--ease-out-expo);
+}
+.lib-btn-light:hover svg {
+  transform: translateX(3px);
+}
+@keyframes lib-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* Clear of the stepper. */
+@media (max-width: 1199px) {
+  .lib-headline {
+    bottom: 6rem;
+  }
+}
+@media (max-width: 767px) {
+  .lib-headline {
+    left: 1.25rem;
+    max-width: calc(100vw - 2.5rem);
+    font-size: clamp(2.8rem, 15vw, 4.6rem);
+  }
+  /* The panel covers this part of a phone. */
+  .lib-headline[data-panel] {
+    display: none;
+  }
+  .lib-caption p {
+    font-size: 1.15rem;
+  }
+}
+
+/* The tour's navigation: a rail of names with a brass plate on the current one, or a stepper where that wouldn't fit. */
+.lib-pill {
+  position: absolute;
+  left: 50%;
+  top: 1.25rem;
+  display: none;
+  gap: 2px;
+  height: 2.75rem;
+  padding: 5px;
+  translate: -50% 0;
+}
+.lib-pill button {
+  position: relative;
+  border-radius: 2px;
+  padding: 0 0.75rem;
+  font-size: 1.06rem;
+  font-weight: 500;
+  color: #f0e2c4;
+  transition: color 0.2s;
+}
+.lib-pill button:hover {
+  color: #ffd88f;
+}
+.lib-pill button[aria-current] {
+  font-weight: 600;
+  color: #33200e;
+}
+.lib-pill-lit {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(176deg, #ecd092, #cfa75f 48%, #b98d49);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.75);
+}
+.lib-stepper {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  translate: -50% 0;
+}
+.lib-stepper button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.lib-stepper button:active {
+  transform: scale(0.92);
+}
+.lib-stepper button:disabled {
+  opacity: 0.35;
+}
+.lib-stepper span {
+  min-width: 8.5rem;
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.lib-stepper small {
+  margin-left: 0.3rem;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-style: italic;
+  color: #e5cfa3;
+}
+.lib-papers :is(button, a):focus-visible {
+  outline: 2px solid #f4d899;
+  outline-offset: 2px;
+}
+@media (min-width: 1200px) {
+  .lib-pill {
+    display: flex;
+  }
+  .lib-stepper {
+    display: none;
+  }
+}
+.lib-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.55rem 1.25rem 0.6rem;
+  text-align: center;
+  font-size: 1.1rem;
+  line-height: 1.35;
+  pointer-events: none !important;
+  translate: -50% 0;
+}
+@media (pointer: coarse) {
+  .lib-hint {
+    bottom: 11rem;
+    width: 22rem;
+  }
+}
+
+/* The last stop: papers to begin a letter on. */
+.lib-desk {
+  position: absolute;
+  right: 3vw;
+  top: 5.5rem;
+  width: min(40rem, 50vw);
+  pointer-events: none !important;
+}
+/* Everything on the papers is sized from the width of the spread, so it scales as one drawing. */
+.lib-papers {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 40 / 23;
+}
+.lib-papers li {
+  position: absolute;
+  font-size: 2.5cqw;
+  filter: drop-shadow(0 14px 16px rgba(15, 9, 4, 0.5));
+  animation: lib-land 0.8s var(--at, 0.25s) var(--ease-out-expo) both;
+}
+@keyframes lib-land {
+  from {
+    opacity: 0;
+    transform: translate(var(--from));
+    rotate: var(--spin);
+  }
+}
+.lib-papers li:is(:hover, :focus-within) {
+  z-index: 5;
+}
+.lib-papers button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  pointer-events: auto;
+  text-align: left;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+.lib-papers button:is(:hover, :focus-visible) {
+  transform: translateY(-0.6em) rotate(var(--level)) scale(1.04);
+}
+.lib-papers b {
+  font-weight: 600;
+  line-height: 1.1;
+}
+.lib-papers svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A project: a drawing-office blueprint, with its title block. */
+[data-paper='blueprint'] {
+  --from: -20vw, -10vh;
+  --spin: -16deg;
+  --level: 3deg;
+  left: 0;
+  top: 2%;
+  width: 45.5%;
+  rotate: -3deg;
+}
+[data-paper='blueprint'] button {
+  padding: 0.9em 0.9em 0.8em;
+  background:
+    linear-gradient(rgba(214, 232, 245, 0.13) 1px, transparent 1px) 0 0 / 100% 1.1em,
+    linear-gradient(90deg, rgba(214, 232, 245, 0.13) 1px, transparent 1px) 0 0 / 1.1em 100%,
+    #27506f;
+  color: #e4f0f7;
+  box-shadow: inset 0 0 0 0.35em #27506f, inset 0 0 0 calc(0.35em + 1px) rgba(228, 240, 247, 0.6);
+}
+[data-paper='blueprint'] svg {
+  width: 100%;
+}
+.lib-title-block {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  gap: 0.25em;
+  border: 1px solid rgba(228, 240, 247, 0.6);
+  background: #27506f;
+  padding: 0.45em 0.7em;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+}
+.lib-title-block b {
+  font-size: 1.25em;
+  font-weight: 500;
+}
+
+/* An idea: torn from a spiral notebook, in pencil. */
+[data-paper='scrap'] {
+  --at: 0.4s;
+  --from: -14vw, 24vh;
+  --spin: 22deg;
+  --level: -4deg;
+  left: 9%;
+  top: 60%;
+  z-index: 2;
+  width: 33%;
+  rotate: 4deg;
+}
+[data-paper='scrap'] button {
+  padding: 1.2em 1.1em 1.3em;
+  background: repeating-linear-gradient(#fbf6e6 0 1.35em, #b9cbd3 1.35em calc(1.35em + 1px));
+  color: #3b3a3f;
+  font-family: var(--font-hand);
+  font-size: 1.15em;
+  clip-path: polygon(0 5%, 4% 0, 9% 5%, 14% 0, 19% 5%, 24% 0, 29% 5%, 34% 0, 39% 5%, 44% 0, 49% 5%, 54% 0, 59% 5%, 64% 0, 69% 5%, 74% 0, 79% 5%, 84% 0, 89% 5%, 94% 0, 100% 5%, 99% 96%, 88% 100%, 71% 96%, 52% 99%, 36% 95%, 17% 100%, 1% 96%);
+}
+[data-paper='scrap'] b {
+  font-size: 1.6em;
+  line-height: 0.9;
+}
+[data-paper='scrap'] svg {
+  width: 100%;
+  stroke-width: 1.8;
+}
+[data-paper='scrap'] button > span {
+  align-self: flex-end;
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+/* A debate: the motion slip handed to both benches. */
+[data-paper='motion'] {
+  --at: 0.55s;
+  --from: 0, 40vh;
+  --spin: -20deg;
+  --level: -2deg;
+  left: 46%;
+  top: 27%;
+  z-index: 3;
+  width: 28.5%;
+  rotate: 2deg;
+}
+[data-paper='motion'] button {
+  border-top: 0.55em solid #8c2f39;
+  background: #f8efdf;
+  padding: 0.8em 1em 1em;
+  color: #2c2320;
+  font-family: var(--font-serif);
+}
+[data-paper='motion'] small {
+  color: #8c2f39;
+  font-size: 0.9em;
+  font-style: italic;
+}
+[data-paper='motion'] b {
+  margin-top: 0.15em;
+  font-size: 1.55em;
+}
+.lib-blank {
+  height: 1.7em;
+  border-bottom: 1px solid #2c2320;
+}
+.lib-sides {
+  display: flex;
+  gap: 1.4em;
+  margin: 1em 0 0.8em;
+}
+.lib-sides > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.lib-sides svg {
+  width: 1.3em;
+  overflow: visible;
+}
+.lib-sides .lib-tick {
+  stroke: #8c2f39;
+  stroke-width: 2.6;
+}
+[data-paper='motion'] em {
+  line-height: 1.2;
+}
+
+/* A book: the lending card from the pocket inside the cover. */
+[data-paper='loan'] {
+  --at: 0.35s;
+  --from: 22vw, -16vh;
+  --spin: 24deg;
+  --level: -5deg;
+  right: 0;
+  top: 0;
+  width: 23.5%;
+  rotate: 5deg;
+}
+[data-paper='loan'] button {
+  position: relative;
+  border-radius: 0.5em 0.5em 0.15em 0.15em;
+  background: #dfbf86;
+  padding: 0.8em 0.8em 0.9em;
+  color: #3a2a17;
+  font-family: var(--font-form);
+}
+[data-paper='loan'] b {
+  font-size: 1.2em;
+  text-align: center;
+}
+.lib-loan-rows {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  height: 8.2em;
+  margin: 0.6em 0 0.7em;
+  border-top: 2px solid #a5432f;
+  background:
+    linear-gradient(90deg, transparent calc(66.6% - 1px), #a5432f calc(66.6% - 1px) 66.6%, transparent 66.6%),
+    repeating-linear-gradient(transparent 0 calc(1.64em - 1px), rgba(58, 42, 23, 0.35) calc(1.64em - 1px) 1.64em);
+}
+.lib-loan-rows i {
+  padding: 0.25em 0.35em;
+  font-size: 0.8em;
+  font-style: normal;
+}
+.lib-stamp {
+  position: absolute;
+  left: 0.9em;
+  top: 5.6em;
+  border: 2px solid #35507a;
+  border-radius: 0.2em;
+  padding: 0.15em 0.45em;
+  color: #35507a;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  rotate: -9deg;
+}
+.lib-loan-ask {
+  font-size: 0.95em;
+  line-height: 1.25;
+}
+/* Narrower than a laptop: two rows of two, with shorter papers and larger words. */
+@media (max-width: 1099px) {
+  .lib-papers {
+    aspect-ratio: 1 / 1.02;
+  }
+  .lib-papers li {
+    font-size: 4cqw;
+  }
+  [data-paper='blueprint'] {
+    width: 62%;
+  }
+  [data-paper='loan'] {
+    width: 37%;
+  }
+  [data-paper='scrap'] {
+    left: 2%;
+    top: 50%;
+    width: 48%;
+  }
+  [data-paper='motion'] {
+    left: 51%;
+    top: 48%;
+    width: 47%;
+  }
+  .lib-loan-rows {
+    height: 5em;
+    margin-bottom: 0.4em;
+  }
+  .lib-stamp {
+    top: 4.85em;
+  }
+  .lib-blank {
+    height: 1em;
+  }
+  .lib-sides {
+    margin: 0.7em 0 0.5em;
+  }
+}
+@media (max-width: 767px) {
+  .lib-desk {
+    z-index: 1;
+    left: 1rem;
+    right: 1rem;
+    top: 4.8rem;
+    width: auto;
+  }
+}
+
+/* Smaller words and papers where there is little height, clear of each other. */
+@media (max-width: 767px) {
+  .lib-papers {
+    width: min(100%, calc(100vh - 25.5rem));
+    margin-inline: auto;
+  }
+}
+@media (max-width: 767px) and (max-height: 740px) {
+  .lib-headline {
+    font-size: min(12.2vw, 9vh);
+  }
+  .lib-papers {
+    width: min(100%, calc(100vh - 28.5rem));
+  }
+}
+/* A short, wide window: the papers speak for themselves. */
+@media (max-width: 767px) and (max-height: 620px) {
+  .lib-papers {
+    width: min(100%, calc(100vh - 15.5rem));
+  }
+  .lib-root:has(.lib-desk) .lib-headline {
+    display: none;
+  }
+}
+
+.lib-headline-word {
+  display: block;
+  white-space: nowrap;
+}
+.lib-headline-word > span {
+  display: inline-block;
+  animation: lib-letter 0.7s var(--ease-out-expo) both;
+}
+@keyframes lib-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em) rotate(4deg);
+    filter: blur(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-headline-word > span,
+  .lib-caption,
+  .lib-papers li {
+    animation: none;
+  }
+  .lib-papers button {
+    transition: none;
   }
 }

@@ -1,9 +1,10 @@
-import { BookOpen, Crosshair, Keyboard, LayoutList, X } from 'lucide-react'
+import { BookOpen, Footprints, Keyboard, LayoutList, Signpost, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { projects } from '../../data/projects'
-import { useLibrary } from '../store'
+import { prefersReducedMotion, useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
 import { INDEX_ITEMS, ZoneContent } from './content'
+import { Links } from './Links'
 
 export const isCoarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
@@ -11,27 +12,27 @@ export const isCoarse = () => typeof window !== 'undefined' && window.matchMedia
 
 export function IntroCard() {
   const intro = useLibrary((s) => s.intro)
-  const navReady = useLibrary((s) => s.navReady)
+  const arrived = useLibrary((s) => s.arrived)
   const start = useLibrary((s) => s.startExploring)
   const openIndex = useLibrary((s) => s.openIndex)
   const primary = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (intro && navReady) primary.current?.focus({ preventScroll: true })
-  }, [intro, navReady])
-  const show = intro && navReady
+    if (intro && arrived) primary.current?.focus({ preventScroll: true })
+  }, [intro, arrived])
+  const show = intro && arrived
   return (
     <div
       role="dialog"
       aria-labelledby="lib-intro-title"
       aria-hidden={!show}
       data-show={show}
-      className="lib-fade lib-paper lib-card pointer-events-auto absolute bottom-4 left-4 right-4 max-w-[26rem] p-6 sm:bottom-8 sm:left-8 sm:right-auto sm:p-7"
+      className="lib-fade lib-paper lib-invite pointer-events-auto absolute bottom-4 left-4 right-4 max-w-[28rem] p-8 sm:bottom-8 sm:left-8 sm:right-auto sm:p-10"
     >
-      <h1 id="lib-intro-title" className="lib-title text-[2.1rem]">
+      <h2 id="lib-intro-title" className="lib-title text-[2.4rem]">
         Hey, I’m Hridya!
-      </h1>
-      <p className="mt-3 text-[1.02rem] leading-relaxed text-[#3b3a38]">I’ve made a little world out of the things I love. Feel free to look around.</p>
-      <div className="mt-6 flex flex-wrap gap-2">
+      </h2>
+      <p className="mt-3 text-[1.2rem] leading-normal">I’ve made a little world out of the things I love. Come in and say hello, or feel free to look around.</p>
+      <div className="mt-6 flex flex-wrap gap-2.5">
         <button ref={primary} type="button" className="lib-btn lib-btn-primary" onClick={start} tabIndex={show ? 0 : -1}>
           Explore the Library
         </button>
@@ -39,7 +40,7 @@ export function IntroCard() {
           Quick Portfolio Index
         </button>
       </div>
-      <p className="mt-4 text-[0.8rem] text-[#6b6457]">{isCoarse() ? 'Use the joystick to walk. Drag to look around.' : 'Use WASD to walk and drag to look. Press Esc to skip.'}</p>
+      <p className="lib-note mt-5">{isCoarse() ? 'Swipe up to be shown round, or wander off on your own.' : 'Scroll to be shown round, or wander off on foot with WASD.'}</p>
     </div>
   )
 }
@@ -47,29 +48,42 @@ export function IntroCard() {
 // ---------------------------------------------------------------------------------------------------------------
 
 export function Hud() {
-  const intro = useLibrary((s) => s.intro)
+  const inside = useLibrary((s) => s.entry === 'inside')
+  const arrived = useLibrary((s) => s.arrived)
+  const touring = useLibrary((s) => s.touring)
   const openIndex = useLibrary((s) => s.openIndex)
-  const reset = useLibrary((s) => s.resetCamera)
+  const toggleTour = () => {
+    const s = useLibrary.getState()
+    if (s.touring) s.leaveTour()
+    else s.goToStop(s.stop)
+  }
   const setHelp = useLibrary((s) => s.setHelp)
   return (
     <>
-      <div className="pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-5">
-        <p className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#f6eedd]/90 px-4 py-2 text-[0.9rem] text-[#33493a] shadow-[0_6px_18px_-8px_rgba(20,12,6,0.6)]">
+      {/* The opening spells the name out itself. */}
+      <div data-show={arrived} className="lib-fade pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-5">
+        <p className="lib-walnut lib-sign pointer-events-auto">
           <BookOpen className="size-4" aria-hidden />
-          <span className="font-serif text-[1.05rem] font-semibold">The Living Library</span>
-          <span className="hidden text-[#6b6457] sm:inline">· Hridya Sharma</span>
+          <b>The Living Library</b>
+          <span>Hridya Sharma</span>
         </p>
       </div>
       <nav aria-label="Library controls" className="absolute right-4 top-4 flex gap-2 sm:right-6 sm:top-5">
-        <button type="button" className="lib-icon-btn" onClick={() => openIndex(true)} aria-label="Quick portfolio index" title="Quick index (I)">
+        <button type="button" className="lib-walnut lib-icon-btn" onClick={() => openIndex(true)} aria-label="Quick portfolio index" title="Quick index (I)">
           <LayoutList className="size-[1.15rem]" />
         </button>
-        {!intro && (
-          <button type="button" className="lib-icon-btn" onClick={reset} aria-label="Reset camera" title="Reset camera (R)">
-            <Crosshair className="size-[1.15rem]" />
+        {inside && (
+          <button
+            type="button"
+            className="lib-walnut lib-icon-btn"
+            onClick={toggleTour}
+            aria-label={touring ? 'Explore on foot' : 'Rejoin the tour'}
+            title={touring ? 'Explore on foot (R)' : 'Rejoin the tour (R)'}
+          >
+            {touring ? <Footprints className="size-[1.15rem]" /> : <Signpost className="size-[1.15rem]" />}
           </button>
         )}
-        <button type="button" className="lib-icon-btn hidden sm:grid" onClick={() => setHelp(true)} aria-label="Controls" title="Controls (?)">
+        <button type="button" className="lib-walnut lib-icon-btn max-sm:!hidden" onClick={() => setHelp(true)} aria-label="Controls" title="Controls (?)">
           <Keyboard className="size-[1.15rem]" />
         </button>
       </nav>
@@ -91,10 +105,10 @@ export function Tooltip() {
   return (
     <div ref={ref} className="pointer-events-none fixed left-0 top-0 z-30" aria-hidden>
       {hover && !isCoarse() && (
-        <div className="rounded-xl bg-[#2c2a26]/90 px-3 py-2 text-[#f6eedd] shadow-lg">
-          <p className="font-serif text-[1rem] font-semibold leading-tight">{hover.label}</p>
-          {hover.hint && <p className="mt-0.5 text-[0.78rem] text-[#e3c48a]">{hover.hint}</p>}
-        </div>
+        <p key={hover.id} className="lib-label lib-shelf-label">
+          <b className="lib-name">{hover.label}</b>
+          {hover.hint && <span>{hover.hint}</span>}
+        </p>
       )}
     </div>
   )
@@ -105,19 +119,23 @@ export function Tooltip() {
 export function ZonePanel() {
   const zone = useLibrary((s) => s.zone)
   const book = useLibrary((s) => s.book)
+  // A book just taken from the shelf is looked at first (BookGuide.tsx); its case study opens here afterwards.
+  const open = useLibrary((s) => !!s.zone && (!s.book || s.reading))
   const close = useLibrary((s) => s.closeZone)
   const openBook = useLibrary((s) => s.openBook)
   const openZone = useLibrary((s) => s.openZone)
   // Keep the last zone mounted while the drawer slides away.
-  const [shown, setShown] = useState<ZoneId | null>(zone)
+  const [last, setLast] = useState<ZoneId | null>(zone)
   useEffect(() => {
-    if (zone) setShown(zone)
+    if (zone) setLast(zone)
   }, [zone])
+  const shown = zone ?? last
   const section = useLibrary((s) => s.section)
+  const subject = useLibrary((s) => s.subject) ?? undefined
   const heading = useRef<HTMLHeadingElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!zone) return
+    if (!open) return
     heading.current?.focus({ preventScroll: true })
     scroller.current?.scrollTo({ top: 0 })
     if (!section) return
@@ -128,7 +146,7 @@ export function ZonePanel() {
       if (el && box) box.scrollTo({ top: el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12, behavior: 'smooth' })
     }, 80)
     return () => window.clearTimeout(t)
-  }, [zone, book, section])
+  }, [zone, book, section, open])
 
   const z = shown ? zoneById(shown) : null
   const screen = shown === 'computer'
@@ -136,32 +154,35 @@ export function ZonePanel() {
   return (
     <aside
       aria-label={z ? z.label : undefined}
-      aria-hidden={!zone}
-      data-show={!!zone}
-      className={`lib-drawer lib-card ${screen ? 'lib-screen' : 'lib-paper'} absolute inset-x-0 bottom-0 z-20 flex max-h-[74vh] flex-col overflow-hidden rounded-b-none md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:rounded-b-[18px] ${screen ? 'md:w-[min(860px,62vw)]' : 'md:w-[min(560px,44vw)]'}`}
+      aria-hidden={!open}
+      inert={!open}
+      data-show={open}
+      className={`lib-drawer ${screen ? 'lib-monitor md:w-[min(860px,62vw)]' : 'lib-volume md:w-[min(560px,44vw)]'} absolute inset-x-0 bottom-0 z-20 flex max-h-[74vh] flex-col overflow-hidden md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none`}
     >
       {z && (
-        <>
-          <header className={`flex items-start justify-between gap-3 border-b px-6 pb-4 pt-5 ${screen ? 'border-[#2e3034]' : 'border-[#d8c9a8]'}`}>
-            <div>
-              <p className={screen ? 'font-mono text-[0.72rem] uppercase tracking-[0.12em] text-[#959891]' : 'lib-kicker'}>{z.hint}</p>
-              <h2 ref={heading} tabIndex={-1} className="lib-title mt-1 text-[1.85rem] outline-none">
-                {project ? project.title : z.label}
-              </h2>
-              {project && (
-                <button type="button" className="lib-link mt-1 text-[0.9rem]" onClick={() => openZone('projects')}>
-                  ← Back to the shelf
-                </button>
-              )}
-            </div>
-            <button type="button" className="lib-icon-btn shrink-0" onClick={close} aria-label="Close and return to the library" title="Close (Esc)">
-              <X className="size-5" />
-            </button>
+        <div className={`lib-page ${screen ? 'lib-screen' : 'lib-paper'}`}>
+          <header className="lib-page-head">
+            <h2 ref={heading} tabIndex={-1} className="lib-title text-[2.1rem] outline-none">
+              {project ? project.title : z.label}
+            </h2>
+            <p className="lib-kicker mt-0.5">{z.hint}</p>
+            {project && (
+              <button type="button" className="lib-link mt-1 text-[1.05rem]" onClick={() => openZone('projects')}>
+                ← Back to the shelf
+              </button>
+            )}
           </header>
-          <div ref={scroller} className="lib-scroll min-h-0 flex-1 px-6 pb-10 pt-5">
-            <ZoneContent zone={z.id} mode={{ book, onOpenBook: openBook }} />
+          <div ref={scroller} className="lib-page-body lib-scroll">
+            <div key={`${z.id}-${book}`} className={screen ? undefined : 'lib-turn'}>
+              <ZoneContent zone={z.id} mode={{ book, onOpenBook: openBook, subject }} />
+            </div>
           </div>
-        </>
+        </div>
+      )}
+      {z && (
+        <button type="button" className={screen ? 'lib-icon-btn' : 'lib-ribbon'} onClick={close} aria-label="Close and return to the library" title="Close (Esc)">
+          <X className="size-5" aria-hidden />
+        </button>
       )}
     </aside>
   )
@@ -169,43 +190,61 @@ export function ZonePanel() {
 
 // ---------------------------------------------------------------------------------------------------------------
 
+/** True while open and for a moment after, so that whatever is closing can be seen to leave. */
+function useLingering(open: boolean) {
+  const [lingering, setLingering] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setLingering(true)
+      return
+    }
+    const t = window.setTimeout(() => setLingering(false), prefersReducedMotion() ? 0 : 240)
+    return () => window.clearTimeout(t)
+  }, [open])
+  return open || lingering
+}
+
 export function QuickIndex() {
   const open = useLibrary((s) => s.indexOpen)
   const openIndex = useLibrary((s) => s.openIndex)
   const openZone = useLibrary((s) => s.openZone)
   const openBook = useLibrary((s) => s.openBook)
+  const mounted = useLingering(open)
   const first = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (open) first.current?.focus({ preventScroll: true })
   }, [open])
-  if (!open) return null
+  if (!mounted) return null
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-[#18130f]/55 p-3 backdrop-blur-[2px]" onClick={() => openIndex(false)}>
-      <div role="dialog" aria-modal="true" aria-labelledby="lib-index-title" className="lib-paper lib-card lib-scroll max-h-[88vh] w-full max-w-3xl p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="lib-kicker">Quick portfolio index</p>
-            <h2 id="lib-index-title" className="lib-title mt-1 text-[2rem]">
+    <div className="lib-scrim" data-show={open} inert={!open} onClick={() => openIndex(false)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="lib-index-title" className="lib-walnut lib-tray" onClick={(e) => e.stopPropagation()}>
+        <div className="lib-tray-front">
+          <div className="lib-label">
+            <h2 id="lib-index-title" className="lib-title text-[1.6rem] sm:text-[1.9rem]">
               Everything in the library
             </h2>
-            <p className="mt-2 text-[0.95rem] text-[#6b6457]">Jump straight to any shelf. Nothing here is hidden behind exploring.</p>
+            <p className="lib-kicker">Quick portfolio index</p>
           </div>
-          <button type="button" className="lib-icon-btn shrink-0" onClick={() => openIndex(false)} aria-label="Close index">
-            <X className="size-5" />
+          <button type="button" className="lib-walnut lib-icon-btn shrink-0" onClick={() => openIndex(false)} aria-label="Close index">
+            <X className="size-5" aria-hidden />
           </button>
         </div>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+        <p className="mt-3 text-[1.1rem] leading-snug">Jump straight to any shelf. Nothing here is hidden behind exploring.</p>
+        <div className="mt-3 max-w-md">
+          <Links slip />
+        </div>
+        <ul className="lib-well lib-scroll grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {ZONES.map((z, i) => (
-            <li key={z.id} className="rounded-2xl bg-[#efe4cc]/70 p-4">
-              <button ref={i === 0 ? first : undefined} type="button" className="group w-full text-left" onClick={() => openZone(z.id)}>
+            <li key={z.id} className="lib-catalogue">
+              <button ref={i === 0 ? first : undefined} type="button" className="lib-catalogue-head" onClick={() => openZone(z.id)}>
+                <span className="lib-title block text-[1.3rem]">{z.label} →</span>
                 <span className="lib-kicker block">{z.hint}</span>
-                <span className="lib-title mt-0.5 block text-[1.3rem] group-hover:text-[#7a3b2a]">{z.label} →</span>
               </button>
-              <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.88rem] text-[#3b3a38]">
+              <ul className="flex flex-wrap gap-x-3.5 gap-y-0.5 text-[1.03rem] leading-snug">
                 {z.id === 'projects'
                   ? projects.map((p) => (
                       <li key={p.slug}>
-                        <button type="button" className="lib-link" onClick={() => openBook(p.slug)}>
+                        <button type="button" className="lib-link" onClick={() => openBook(p.slug, true)}>
                           {p.title}
                         </button>
                       </li>
@@ -215,7 +254,7 @@ export function QuickIndex() {
             </li>
           ))}
         </ul>
-        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[0.9rem]">
+        <p className="mt-3 text-[1.05rem]">
           <a className="lib-link" href="?lite">
             Text-only version (no 3D)
           </a>
@@ -228,27 +267,27 @@ export function QuickIndex() {
 export function HelpCard() {
   const open = useLibrary((s) => s.helpOpen)
   const setHelp = useLibrary((s) => s.setHelp)
-  if (!open) return null
+  const mounted = useLingering(open)
+  if (!mounted) return null
   const rows: [string, string][] = [
-    ['Click the floor', 'Walk there'],
-    ['W A S D / arrows', 'Stroll'],
+    ['Scroll / swipe', 'Next stop on the tour'],
+    ['W A S D / arrows', 'Walk on your own'],
     ['Drag', 'Look around'],
-    ['Scroll / pinch', 'Zoom'],
     ['Click an object', 'Open it'],
     ['I', 'Quick index'],
-    ['R', 'Reset camera'],
+    ['R', 'Leave or rejoin the tour'],
     ['Esc', 'Close / step back'],
   ]
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-[#18130f]/45 p-4" onClick={() => setHelp(false)}>
-      <div role="dialog" aria-modal="true" aria-labelledby="lib-help-title" className="lib-paper lib-card w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
-        <h2 id="lib-help-title" className="lib-title text-[1.6rem]">
+    <div className="lib-scrim" data-show={open} inert={!open} onClick={() => setHelp(false)}>
+      <div role="dialog" aria-modal="true" aria-labelledby="lib-help-title" className="lib-paper lib-notice w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+        <h2 id="lib-help-title" className="lib-title text-center text-[1.9rem]">
           Getting around
         </h2>
-        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[0.95rem]">
+        <dl>
           {rows.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="font-mono text-[0.82rem] text-[#33493a]">{k}</dt>
+            <div key={k}>
+              <dt>{k}</dt>
               <dd>{v}</dd>
             </div>
           ))}
@@ -266,7 +305,7 @@ export function HelpCard() {
 /** On-screen joystick for touch devices. Writes a screen-space vector to the store. */
 export function Joystick() {
   // Only while there is walking to do: not on the way in, nor while Hridya is talking or a shelf is open.
-  const walking = useLibrary((s) => s.entry === 'inside' && !s.zone && s.greeting !== 'approaching' && s.greeting !== 'talking')
+  const walking = useLibrary((s) => s.entry === 'inside' && !s.touring && !s.zone && s.greeting !== 'approaching' && s.greeting !== 'talking')
   const setJoystick = useLibrary((s) => s.setJoystick)
   const knob = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
@@ -297,7 +336,7 @@ export function Joystick() {
     <div
       ref={base}
       aria-hidden
-      className="absolute bottom-8 left-8 z-10 grid size-28 touch-none place-items-center rounded-full bg-[#f6eedd]/35 ring-1 ring-[#f6eedd]/50 backdrop-blur-[2px]"
+      className="lib-joystick"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
         update(e)
@@ -306,33 +345,7 @@ export function Joystick() {
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <div ref={knob} className="size-12 rounded-full bg-[#f6eedd] shadow-lg" />
+      <div ref={knob} />
     </div>
-  )
-}
-
-export function LoadingVeil() {
-  const ready = useLibrary((s) => s.navReady)
-  return (
-    <div data-show={!ready} className="lib-fade pointer-events-none absolute inset-0 z-50 grid place-items-center" aria-live="polite">
-      <p className="rounded-full bg-[#f6eedd]/90 px-5 py-2.5 font-serif text-[1.1rem] text-[#33493a]">{ready ? '' : 'Unpacking the library…'}</p>
-    </div>
-  )
-}
-
-export function Hint() {
-  const intro = useLibrary((s) => s.intro)
-  const zone = useLibrary((s) => s.zone)
-  const [gone, setGone] = useState(false)
-  useEffect(() => {
-    if (intro) return
-    const t = window.setTimeout(() => setGone(true), 12000)
-    return () => window.clearTimeout(t)
-  }, [intro])
-  const show = !intro && !zone && !gone
-  return (
-    <p data-show={show} className="lib-fade pointer-events-none absolute bottom-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2c2a26]/75 px-4 py-2 text-[0.82rem] text-[#f6eedd]" aria-hidden>
-      {isCoarse() ? 'Tap to walk · drag to look · pinch to zoom' : 'Click the floor to walk · WASD · drag to look · scroll to zoom · click glowing things'}
-    </p>
   )
 }

@@ -1,20 +1,4 @@
-// Personality notes (About) and the rabbit-hole scrapbook (Beyond Code).
-// Each note says what the word means in practice; facts come from projects.ts, speaking.ts and timeline.ts.
-
-export const personalityCards = [
-  {
-    title: 'The builder',
-    body: 'Five case studies so far: a React and FastAPI storefront with row-locked checkout, a pgvector search with an LLM reranker, a blogging platform, an urban-heat simulator and the network layer of a peer-to-peer storage system.',
-  },
-  {
-    title: 'The speaker',
-    body: 'I represent NIT Jalandhar’s Literary and Debating Club at Model United Nations conferences, with an Honourable Mention and Verbal Mentions so far.',
-  },
-  {
-    title: 'The debater',
-    body: 'I’ve won inter-school and inter-college debate competitions, where the work is thinking quickly under pressure.',
-  },
-]
+// The rabbit-hole scrapbook (Beyond Code).
 
 export type RabbitHole = {
   title: string

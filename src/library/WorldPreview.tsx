@@ -1,7 +1,8 @@
-import { Environment, OrbitControls } from '@react-three/drei'
+import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Suspense } from 'react'
 import * as THREE from 'three'
+import { EveningSky } from './world/EveningSky'
 import { World } from './world/World'
 
 // Stage 1b check: the baked world on its own with a free orbit camera. Open /library?preview.
@@ -26,7 +27,7 @@ export default function WorldPreview() {
         gl={{ antialias: true, toneMapping: tm, toneMappingExposure: exposure }}
       >
         <Suspense fallback={null}>
-          <Environment files="/models/library/sky.hdr" background environmentIntensity={0.6} backgroundRotation={[0, (120 * Math.PI) / 180, 0]} environmentRotation={[0, (120 * Math.PI) / 180, 0]} />
+          <EveningSky light={0.6} />
           <World />
         </Suspense>
         <OrbitControls target={[...shot.target]} makeDefault />

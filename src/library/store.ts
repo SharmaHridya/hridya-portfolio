@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { stopOf } from './tour'
 import type { ZoneId } from './world/layout'
 
 export type Quality = 'high' | 'low'
@@ -33,10 +34,14 @@ type LibraryState = {
   zone: ZoneId | null
   /** The project book lifted from the shelf, if any. */
   book: string | null
+  /** The full case study is open beside that book, not just the book itself. */
+  reading: boolean
   hover: Hover
   quality: Quality
   debug: boolean
   navReady: boolean
+  /** The opening doors have parted, so the welcome card can come in. */
+  arrived: boolean
   camera: CameraCommand
   /** Analogue movement from the on-screen joystick, in screen space (x right, y up), magnitude 0..1. */
   joystick: { x: number; y: number }
@@ -44,7 +49,22 @@ type LibraryState = {
   moveTarget: { x: number; z: number; nonce: number } | null
   /** Panel section to scroll to when a zone opens (e.g. the toolkit on the reading table). */
   section: string | null
+  /** What a letter begun at the writing desk is about. */
+  subject: string | null
   greeting: Greeting
+  /** On the guided tour (scroll moves between stops), rather than wandering on foot. */
+  touring: boolean
+  /** The tour stop the visitor is at, or was last at. */
+  stop: number
+  /** The welcome interrupted the tour, which picks up again afterwards. */
+  rejoin: boolean
+  /** Bumped when a stop is chosen directly, so the camera glides there. */
+  jump: number
+  setStop: (stop: number) => void
+  goToStop: (stop: number) => void
+  leaveTour: () => void
+  /** The librarian welcomes the visitor; the tour waits. */
+  sayHello: () => void
   /** What Hridya says after a choice, shown briefly. */
   greetReply: { text: string; nonce: number } | null
   greetChoice: GreetChoice | null
@@ -52,14 +72,17 @@ type LibraryState = {
   startExploring: () => void
   openIndex: (open: boolean) => void
   setHelp: (open: boolean) => void
-  openZone: (zone: ZoneId, opts?: { book?: string; section?: string }) => void
-  openBook: (slug: string) => void
+  openZone: (zone: ZoneId, opts?: { book?: string; reading?: boolean; section?: string; subject?: string }) => void
+  /** Takes a project's book from the shelf; with `reading`, straight on to its case study. */
+  openBook: (slug: string, reading?: boolean) => void
+  closeCase: () => void
   closeZone: () => void
   setHover: (hover: Hover) => void
   /** Clears the hover only if it still belongs to `id`, so nested interactables don't wipe each other. */
   clearHover: (id: string) => void
   setQuality: (q: Quality) => void
   setNavReady: () => void
+  arrive: () => void
   resetCamera: () => void
   setJoystick: (x: number, y: number) => void
   moveTo: (x: number, z: number) => void
@@ -79,17 +102,31 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   helpOpen: false,
   zone: null,
   book: null,
+  reading: false,
   hover: null,
   quality: 'high',
   debug: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'),
   navReady: false,
+  arrived: false,
   camera: { kind: 'overview', nonce: 0 },
   joystick: { x: 0, y: 0 },
   moveTarget: null,
   section: null,
+  subject: null,
   greeting: 'pending',
   greetReply: null,
   greetChoice: null,
+  touring: true,
+  stop: 0,
+  rejoin: false,
+  jump: 0,
+  setStop: (stop) => set({ stop }),
+  goToStop: (stop) => set({ touring: true, stop, jump: get().jump + 1, zone: null, book: null, indexOpen: false, greeting: get().greeting === 'pending' ? 'pending' : 'done' }),
+  leaveTour: () => get().touring && set({ touring: false }),
+  sayHello: () => {
+    if (get().greeting === 'approaching' || get().greeting === 'talking') return
+    set({ touring: false, rejoin: get().touring, stop: stopOf('reception'), greeting: 'approaching' })
+  },
 
   startExploring: () => {
     if (!get().intro) return
@@ -100,11 +137,12 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   openZone: (zone, opts) => {
     const wasIntro = get().intro
     if (get().greeting === 'talking') set({ greeting: 'done' })
-    set({ zone, book: opts?.book ?? null, section: opts?.section ?? null, intro: false, indexOpen: false, hover: null, camera: { kind: 'focus', zone, nonce: ++nonce } })
+    set({ zone, book: opts?.book ?? null, reading: !!opts?.reading, section: opts?.section ?? null, subject: opts?.subject ?? null, intro: false, indexOpen: false, hover: null, camera: { kind: 'focus', zone, nonce: ++nonce } })
     // Leaving the intro by opening something directly still counts as exploring.
     if (wasIntro) set({ intro: false })
   },
-  openBook: (slug) => get().openZone('projects', { book: slug }),
+  openBook: (slug, reading) => get().openZone('projects', { book: slug, reading }),
+  closeCase: () => set({ reading: false }),
   closeZone: () => {
     if (!get().zone) return
     set({ zone: null, book: null, camera: { kind: 'follow', nonce: ++nonce } })
@@ -119,6 +157,11 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
   setQuality: (quality) => set({ quality }),
   setNavReady: () => set({ navReady: true }),
+  arrive: () => {
+    set({ arrived: true })
+    // The gate opens by itself. Without motion the visitor gets the welcome card and decides when to go in.
+    if (!prefersReducedMotion()) get().startExploring()
+  },
   resetCamera: () => set({ zone: null, book: null, camera: { kind: 'reset', nonce: ++nonce } }),
   setJoystick: (x, y) => set({ joystick: { x, y } }),
   moveTo: (x, z) => {
@@ -131,11 +174,15 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   setGreeting: (greeting) => set({ greeting }),
   chooseGreeting: (choice) => {
     if (get().greeting !== 'talking') return
-    set({ greeting: 'done', greetChoice: choice, greetReply: choice ? { text: choice.line, nonce: ++nonce } : null })
+    set({ greeting: 'done', touring: get().rejoin, stop: Math.max(0, choice ? stopOf(choice.zone) : get().stop), greetChoice: choice, greetReply: choice ? { text: choice.line, nonce: ++nonce } : null })
     if (choice) get().openZone(choice.zone, { section: choice.section })
     else set({ camera: { kind: 'follow', nonce: ++nonce } })
   },
   greetCamera: () => set({ camera: { kind: 'greet', nonce: ++nonce } }),
 }))
+
+/** Whether anyone in the reading room could be seen from here: not from the gate, with the doors still shut. Behind the
+ *  opening everyone is drawn regardless, so that they are ready on the GPU before the visitor arrives. */
+export const roomInView = (cameraZ: number) => !useLibrary.getState().arrived || cameraZ < 18.5
 
 export const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches

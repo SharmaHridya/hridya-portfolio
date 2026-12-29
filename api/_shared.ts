@@ -13,7 +13,8 @@ export function json(data: unknown, init: { status?: number; maxAge?: number } =
   })
 }
 
-/** A tiny per-instance cache so warm serverless instances don't refetch on every hit. */
+/** A tiny per-instance cache so warm serverless instances don't refetch on every hit. If a refresh fails, the last good
+ *  answer stands, and it is not tried again for a while. */
 export function memo<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T> {
   let value: T | undefined
   let expires = 0
@@ -25,6 +26,11 @@ export function memo<T>(ttlMs: number, load: () => Promise<T>): () => Promise<T>
         value = v
         expires = Date.now() + ttlMs
         return v
+      })
+      .catch((err) => {
+        if (value === undefined) throw err
+        expires = Date.now() + ttlMs
+        return value
       })
       .finally(() => {
         inflight = undefined

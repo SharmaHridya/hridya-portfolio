@@ -4,8 +4,10 @@ import gsap from 'gsap'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { camLock } from '../camera/lock'
-import { prefersReducedMotion, useLibrary } from '../store'
+import { prefersReducedMotion, roomInView, useLibrary } from '../store'
 import { EYE } from '../world/worldLayout'
+import { mendClips } from './clips'
+import { usePosedBones } from './usePosedBones'
 
 // Hridya at the reception desk. She stands behind the counter reading the ledger; when the visitor walks up to the
 // desk (or clicks it, or her) the camera settles in front of the counter; she finishes her line, lays the ledger
@@ -14,7 +16,7 @@ import { EYE } from '../world/worldLayout'
 export const HRIDYA_URL = '/models/characters/hridya.glb'
 const STAND = new THREE.Vector3(4.5, 0, 2.05) // behind the counter (top 1.05 m), facing the room (+Z)
 export const DESK_SPOT = new THREE.Vector3(4.5, EYE, 3.65) // where the visitor stands, across the counter
-const FACE = new THREE.Vector3(4.5, 1.18, 2.1) // aim a little low so she sits above the dialogue box
+export const FACE = new THREE.Vector3(4.5, 1.18, 2.1) // aim a little low, so the book on the desk is in view too
 const NEAR = 1.5 // walking this close to the desk spot is enough to say hello
 
 type Clip = 'desk_read' | 'desk_notice' | 'wave' | 'talk' | 'desk_idle'
@@ -23,14 +25,14 @@ type Clip = 'desk_read' | 'desk_notice' | 'wave' | 'talk' | 'desk_idle'
 export function greetHridya() {
   const s = useLibrary.getState()
   if (s.entry !== 'inside' || camLock.busy) return
-  if (s.greeting === 'pending' || s.greeting === 'done') s.setGreeting('approaching')
+  s.sayHello()
 }
 
 export function DeskHridya() {
   const { scene, animations } = useGLTF(HRIDYA_URL)
   const { gl, scene: world, camera } = useThree()
   const root = useRef<THREE.Group>(null)
-  const { actions } = useAnimations(animations, root)
+  const { actions } = useAnimations(mendClips(animations), root)
   const aim = useMemo(() => new THREE.Object3D(), [])
   const greeting = useLibrary((s) => s.greeting)
   const entry = useLibrary((s) => s.entry)
@@ -38,6 +40,7 @@ export function DeskHridya() {
   const lookWeight = useRef(0)
   const lookOn = useRef(false) // head follows the visitor only once she has actually looked up
   const head = useMemo(() => scene.getObjectByName('head') ?? null, [scene])
+  const keepPose = usePosedBones(useMemo(() => [head], [head]))
 
   // Light her with the room itself: one cube capture from just in front of the desk, used as her environment map.
   useEffect(() => {
@@ -79,7 +82,7 @@ export function DeskHridya() {
   // Her behaviour follows the welcome state.
   useEffect(() => {
     const timers: number[] = []
-    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms))
+    const at = (ms: number, fn: () => void) => void timers.push(window.setTimeout(fn, ms))
     if (greeting === 'pending') {
       lookOn.current = false
       play('desk_read', 0.3)
@@ -100,10 +103,13 @@ export function DeskHridya() {
       play('talk', 0.6)
     } else if (greeting === 'done') {
       play('desk_idle', 0.6)
-      at(7000, () => {
+      // Back to her ledger, but not while the visitor is still standing in front of her.
+      const settle = () => {
+        if (camera.position.distanceTo(DESK_SPOT) < 2.4) return at(1500, settle)
         lookOn.current = false
         play('desk_read', 1.2)
-      })
+      }
+      at(7000, settle)
     }
     return () => timers.forEach((t) => window.clearTimeout(t))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +117,8 @@ export function DeskHridya() {
 
   // The camera settles across the counter from her when the welcome starts.
   useEffect(() => {
-    if (greeting !== 'approaching') return
+    // On the way in from the garden the entrance has the camera, and brings it here itself.
+    if (greeting !== 'approaching' || useLibrary.getState().entry !== 'inside') return
     const from = camera.position.clone()
     const q0 = camera.quaternion.clone()
     const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(DESK_SPOT, FACE, camera.up))
@@ -140,8 +147,9 @@ export function DeskHridya() {
 
   const tmp = useMemo(() => ({ hp: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), look: new THREE.Quaternion(), e: new THREE.Euler() }), [])
   useFrame((_, dt) => {
+    if (root.current && !(root.current.visible = roomInView(camera.position.z))) return
     // Walking up to the desk is enough to say hello.
-    if (entry === 'inside' && greeting === 'pending' && !camLock.busy) {
+    if (entry === 'inside' && greeting === 'pending' && !camLock.busy && !useLibrary.getState().touring) {
       const dx = camera.position.x - DESK_SPOT.x
       const dz = camera.position.z - DESK_SPOT.z
       if (dx * dx + dz * dz < NEAR * NEAR) greetHridya()
@@ -149,6 +157,7 @@ export function DeskHridya() {
     // Once she has looked up, her head follows the visitor a little (on top of the animation).
     lookWeight.current = THREE.MathUtils.damp(lookWeight.current, lookOn.current ? 1 : 0, 2.2, dt)
     if (!head || lookWeight.current < 0.01) return
+    keepPose()
     head.getWorldPosition(tmp.hp)
     const d = camera.position.clone().sub(tmp.hp)
     const yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -0.6, 0.6)

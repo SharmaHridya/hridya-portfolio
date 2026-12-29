@@ -2,6 +2,8 @@ import { useGLTF } from '@react-three/drei'
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { colourBooks } from './clothColours'
+import { atDusk, BOOK_LIGHT } from './dusk'
 
 // The Blender-built library (exterior + reading room) with its baked lighting. Static meshes carry a second UV set and a
 // `lm` group in their glTF extras; each group has one lightmap, encoded sRGB as value / scale (see art pipeline gltf.py).
@@ -16,6 +18,21 @@ export type Manifest = {
 
 function useManifest(): Manifest {
   return useLoader(THREE.FileLoader, BASE + 'manifest.json', (l) => l.setResponseType('json')) as unknown as Manifest
+}
+
+/** One texture covers both the chandelier's brass and its cloth shades: the cloth is the part without colour. */
+function glowingShades(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      /* glsl */ `#include <emissivemap_fragment>
+      float most = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+      float cloth = 1.0 - smoothstep(0.16, 0.36, (most - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))) / max(most, 0.001));
+      totalEmissiveRadiance += cloth * vec3(1.0, 0.50, 0.20) * 0.85;
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 0.72, 0.5), cloth);`,
+    )
+  }
+  material.customProgramCacheKey = () => 'glowing-shades'
 }
 
 export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }) {
@@ -36,13 +53,25 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
       byGroup[g] = t
     })
     const cache = new Map<string, THREE.Material>()
-    const books = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(manifest.books.scale) })
+    const books = new THREE.MeshBasicMaterial({ vertexColors: true, color: BOOK_LIGHT.clone().multiplyScalar(manifest.books.scale) })
     gltf.scene.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
       const src = mesh.material as THREE.MeshStandardMaterial
       if (src.name === 'books_baked') {
-        mesh.material = books
+        const group = byGroup[o.userData.lm as string]
+        if (mesh.geometry.attributes.color || !group) {
+          mesh.material = books
+          return
+        }
+        // Loose stacks have a lightmap instead of baked colours: light them like the rest of the furniture.
+        colourBooks(mesh.geometry, o.name.includes('notes'))
+        const lm = group.clone()
+        lm.channel = mesh.geometry.attributes.uv1 ? 1 : 0
+        lm.needsUpdate = true
+        const stack = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, lightMap: lm, lightMapIntensity: manifest.lightmaps[o.userData.lm as string].scale * Math.PI, envMapIntensity: 0.22 })
+        atDusk(stack, 'inside')
+        mesh.material = stack
         return
       }
       if (src.alphaMap || src.transparent || (src.map && src.name.match(/leaves|leaf|fern|calathea|anthurium|plant/i))) {
@@ -56,6 +85,36 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
       const g = o.userData.lm as string | undefined
       if (!g || !byGroup[g] || (!geo.uv1 && (!geo.uv || src.map || src.normalMap))) {
         src.envMapIntensity = 0.9
+        // The lanterns were exported all but transparent; their glass is lit from inside by the flame.
+        if (src.name === 'Lantern_01_brass') {
+          src.opacity = 1
+          src.transparent = false
+          src.alphaTest = 0
+          src.depthWrite = true
+          src.color.set('#6b5138')
+        }
+        if (src.name === 'Lantern_01_glass') {
+          src.alphaTest = 0
+          src.transparent = true
+          src.opacity = 0.45
+          src.depthWrite = false
+          src.emissive.set('#ff8a34').multiplyScalar(0.5)
+        }
+        // The chandeliers are lit: warm light through their shades.
+        if (src.name === 'basecolor_classic_chandelier_1') glowingShades(src)
+        // As for the baked materials below: the exported occlusion is near black and would swallow all of their light.
+        src.aoMap = null
+        if (src.name === 'lawn' || src.name === 'boxwood') {
+          src.color.setRGB(1.25, 1.5, 1.05)
+          src.envMapIntensity = 0.3
+          atDusk(src, 'garden')
+        }
+        src.needsUpdate = true
+        return
+      }
+      // The name over the door, gilded and catching the lamplight.
+      if (mesh.name.startsWith('sign0')) {
+        mesh.material = new THREE.MeshStandardMaterial({ color: '#e9b765', metalness: 0.35, roughness: 0.35, emissive: '#c9782c', emissiveIntensity: 0.55 })
         return
       }
       const key = src.uuid + g + channel
@@ -72,6 +131,11 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
         m.lightMap = lm
         m.lightMapIntensity = manifest.lightmaps[g].scale * Math.PI
         m.envMapIntensity = 0.22
+        const pane = src.name === 'ext_glass'
+        if (pane) m.opacity = 0.94
+        atDusk(m, g.startsWith('ext_') ? 'outside' : 'inside', pane)
+        if (src.name === 'inner_glow') m.emissive.set('#ff8a3a')
+        if (src.name === 'lampshade') m.emissiveIntensity = 0.95
         cache.set(key, m)
       }
       mesh.material = m

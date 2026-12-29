@@ -1,0 +1,178 @@
+/* The case books: what hangs from the one being pointed at, and the plaque under the one being held (ui/BookGuide.tsx). */
+.lib-book-hover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none !important;
+  color: #f9f0dc;
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+.lib-book-hover[data-show='true'] {
+  opacity: 1;
+}
+/* It says all the pointer's own label would. */
+.lib-root:has(.lib-book-hover[data-show='true']) .lib-shelf-label {
+  display: none;
+}
+/* While a book has the visitor's attention, the room's own words step back. */
+.lib-headline {
+  transition: opacity 0.35s;
+}
+.lib-root:has(.lib-book-hover[data-show='true']) .lib-headline {
+  opacity: 0;
+}
+.lib-root:has([data-lib-held]) .lib-headline {
+  opacity: 0;
+  visibility: hidden;
+}
+.lib-book-picture {
+  position: absolute;
+  left: clamp(8.5rem, var(--x, 50%), calc(100vw - 8.5rem));
+  bottom: calc(100% - var(--top, 50%) + 3.2rem);
+  width: 15rem;
+  height: min(9.4rem, calc(var(--top, 50vh) - 8rem));
+  translate: -50% 0;
+  rotate: var(--swing, 0deg);
+  transform-origin: 50% 100%;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #1c1610;
+  box-shadow:
+    0 0 0 5px #f3ead6,
+    0 16px 34px -10px rgba(12, 6, 2, 0.9);
+}
+.lib-book-picture > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  opacity: 0;
+  scale: 1.12;
+  transition:
+    opacity 0.25s,
+    scale 0.8s var(--ease-out-expo);
+}
+.lib-book-picture > span {
+  display: grid;
+  place-items: center;
+  background: #cfc3ab;
+  color: #2b1d14;
+  font-size: 2.4rem;
+}
+.lib-book-picture > [data-on='true'] {
+  opacity: 1;
+  scale: 1;
+}
+/* The line, above the book and below it. */
+.lib-book-hover > i {
+  position: absolute;
+  left: var(--at);
+  width: 1px;
+  background: rgba(249, 240, 220, 0.75);
+}
+.lib-book-hover > i:first-of-type {
+  bottom: calc(100% - var(--top, 50%) + 0.5rem);
+  height: 2.4rem;
+}
+.lib-book-hover > i:last-of-type {
+  top: calc(var(--bottom, 50%) + 0.7rem);
+  height: 2.6rem;
+}
+.lib-book-hover[data-show='true'] > i {
+  animation: lib-line 0.45s var(--ease-out-expo) both;
+}
+@keyframes lib-line {
+  from {
+    scale: 1 0;
+  }
+}
+.lib-book-blurb {
+  position: absolute;
+  left: clamp(1.5rem, var(--at, 50%), calc(100vw - 25rem));
+  top: calc(var(--bottom, 50%) + 3.9rem);
+  width: 23rem;
+  font-size: 1.12rem;
+  line-height: 1.4;
+  text-shadow:
+    0 1px 2px rgba(20, 11, 5, 0.95),
+    0 0 22px rgba(20, 11, 5, 0.95);
+}
+.lib-book-blurb::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -4rem -5rem;
+  background: radial-gradient(closest-side, rgba(20, 11, 5, 0.94), rgba(20, 11, 5, 0.8) 55%, transparent);
+}
+.lib-book-blurb .lib-title {
+  font-size: 1.9rem;
+}
+.lib-book-blurb p:nth-child(2) {
+  margin: 0.15rem 0 0.4rem;
+  font-style: italic;
+  color: #f0cf8d;
+}
+.lib-book-blurb > p {
+  animation: lib-rise 0.5s var(--ease-out-expo) both;
+}
+.lib-book-blurb > p:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.lib-book-blurb > p:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.lib-book-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  padding: 0.3rem;
+  translate: -50% 0;
+  transition:
+    opacity 0.3s,
+    translate 0.55s var(--ease-out-expo),
+    visibility 0s;
+}
+.lib-book-bar[data-show='true'] {
+  transition-delay: 0.5s;
+}
+.lib-book-bar[data-show='false'] {
+  opacity: 0;
+  visibility: hidden;
+  translate: -50% 1.5rem;
+  transition-delay: 0s, 0s, 0.3s;
+}
+.lib-book-read {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.75rem;
+  padding-inline: 1.1rem;
+  border-radius: 3px;
+  background: #f3ead6;
+  color: #2b1d14;
+  font-size: 1.12rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+}
+.lib-book-read:hover {
+  background: #fff8e6;
+}
+.lib-book-back {
+  margin-left: 0.3rem;
+  border-left: 1px solid rgba(201, 162, 92, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-book-hover > i,
+  .lib-book-blurb > p {
+    animation: none !important;
+  }
+}

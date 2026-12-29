@@ -2,7 +2,8 @@ import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { prefersReducedMotion } from '../store'
+import { prefersReducedMotion, roomInView } from '../store'
+import { usePosedBones } from './usePosedBones'
 
 // The library's regulars, playing each other at the chess table: the Researcher has white, the Reader black.
 // Both clips are the same 24 s game (Nf3, Nc6, Ng1, Nb8) read off one clock, so the turns always line up.
@@ -43,6 +44,8 @@ function Npc({ url, clip, pos, yaw, near, notice, piece }: Regular) {
     [scene],
   )
 
+  const keepPose = usePosedBones(useMemo(() => [head, ...face.map((f) => f.bone)], [head, face]))
+
   // Lit by the room itself: one cube capture where they sit.
   useEffect(() => {
     const rt = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
@@ -74,6 +77,7 @@ function Npc({ url, clip, pos, yaw, near, notice, piece }: Regular) {
 
   const tmp = useMemo(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), want: new THREE.Quaternion(), e: new THREE.Euler() }), [])
   useFrame(({ clock }, dt) => {
+    if (root.current && !(root.current.visible = roomInView(camera.position.z))) return
     const a = actions[clip]
     if (a) {
       a.time = still ? 0 : clock.elapsedTime % a.getClip().duration
@@ -96,6 +100,7 @@ function Npc({ url, clip, pos, yaw, near, notice, piece }: Regular) {
     weight.current = THREE.MathUtils.damp(weight.current, sees ? notice : 0, 2.4, dt)
     const w = weight.current
     if (w < 0.01) return
+    keepPose()
     tmp.want.setFromEuler(tmp.e.set(THREE.MathUtils.clamp(-Math.atan2(dy, flat), -0.4, 0.3), yaw + THREE.MathUtils.clamp(turn, -0.95, 0.95), 0, 'YXZ'))
     head.getWorldQuaternion(tmp.q).slerp(tmp.want, w)
     head.parent!.getWorldQuaternion(tmp.pq)

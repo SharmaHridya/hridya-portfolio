@@ -8,7 +8,7 @@ import type { GitHubData } from './types'
 type View = 'selected' | 'recent' | 'all'
 
 export function RepoGrid({ data, loading }: { data: GitHubData | null; loading: boolean }) {
-  const [view, setView] = useState<View>('selected')
+  const [view, setView] = useState<View>('recent')
   const repos = data?.repos ?? []
 
   const list =
@@ -23,7 +23,7 @@ export function RepoGrid({ data, loading }: { data: GitHubData | null; loading: 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h3 className="font-display text-2xl font-medium md:text-3xl">Repositories</h3>
         <div className="flex gap-5" role="group" aria-label="Repository view">
-          {(['selected', 'recent', 'all'] as View[]).map((v) => (
+          {(['recent', 'selected', 'all'] as View[]).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}

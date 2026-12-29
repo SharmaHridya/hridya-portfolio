@@ -24,7 +24,7 @@ type RawCommit = {
   commit: { message: string; author: { date: string } | null }
 }
 
-type RawEvent = { type: string; repo: { name: string }; created_at: string }
+type RawEvent = { type: string; repo: { name: string }; created_at: string; payload?: { ref?: string } }
 
 async function gh<T>(path: string): Promise<T> {
   const headers: Record<string, string> = {
@@ -57,7 +57,8 @@ async function contributions(): Promise<{ date: string; count: number; level: nu
   return days.sort((a, b) => a.date.localeCompare(b.date))
 }
 
-const load = memo(90_000, async () => {
+// GitHub allows 60 requests an hour without a token, and one refresh takes about nine.
+const load = memo(process.env.GITHUB_TOKEN ? 90_000 : 10 * 60_000, async () => {
   const [user, repos, events] = await Promise.all([
     gh<{ public_repos: number; followers: number; avatar_url: string; html_url: string; created_at: string }>(`/users/${USER}`),
     gh<RawRepo[]>(`/users/${USER}/repos?per_page=100&sort=pushed`),
@@ -65,14 +66,19 @@ const load = memo(90_000, async () => {
   ])
 
   // Repos with recent pushes, including team repos owned by someone else.
-  const recent = new Set<string>()
-  for (const e of events) if (e.type === 'PushEvent') recent.add(e.repo.name)
-  for (const r of repos) if (!r.fork) recent.add(r.full_name)
-  const targets = [...recent].slice(0, 6)
+  // A push to a branch counts as soon as it is made, not only once it is merged.
+  const recent = new Map<string, { repo: string; branch?: string }>()
+  for (const e of events) {
+    if (e.type !== 'PushEvent') continue
+    const branch = e.payload?.ref?.replace('refs/heads/', '')
+    recent.set(`${e.repo.name}#${branch === 'main' || branch === 'master' ? '' : branch}`, { repo: e.repo.name, branch: branch === 'main' || branch === 'master' ? undefined : branch })
+  }
+  for (const r of repos) if (!r.fork && !recent.has(`${r.full_name}#`)) recent.set(`${r.full_name}#`, { repo: r.full_name })
+  const targets = [...recent.values()].slice(0, 6)
 
   const commitLists = await Promise.all(
-    targets.map((repo) =>
-      gh<RawCommit[]>(`/repos/${repo}/commits?author=${USER}&per_page=8`)
+    targets.map(({ repo, branch }) =>
+      gh<RawCommit[]>(`/repos/${repo}/commits?author=${USER}&per_page=15${branch ? `&sha=${encodeURIComponent(branch)}` : ''}`)
         .then((list) =>
           list.map((c) => ({
             sha: c.sha.slice(0, 7),
@@ -85,9 +91,11 @@ const load = memo(90_000, async () => {
         .catch(() => []),
     ),
   )
+  const seen = new Set<string>()
   const commits = commitLists
     .flat()
-    .filter((c) => c.date)
+    // The work itself, once: not the merges, nor a commit again for every branch it is on.
+    .filter((c) => c.date && !c.message.startsWith('Merge ') && !seen.has(c.repo + c.sha) && seen.add(c.repo + c.sha))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 24)
 

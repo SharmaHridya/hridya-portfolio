@@ -22,8 +22,9 @@ function validate(f: Fields): Partial<Record<keyof Fields, string>> {
   return e
 }
 
-export function ContactForm() {
-  const [fields, setFields] = useState<Fields>(EMPTY)
+/** `subject` is filled in to begin with; the writer can change it. */
+export function ContactForm({ subject = '' }: { subject?: string }) {
+  const [fields, setFields] = useState<Fields>({ ...EMPTY, subject })
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({})
   const [touched, setTouched] = useState<Partial<Record<keyof Fields, boolean>>>({})
   const [status, setStatus] = useState<Status>({ kind: 'idle' })

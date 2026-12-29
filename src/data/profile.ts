@@ -9,6 +9,8 @@ export const profile = {
   year: '2nd year',
   roles: ['Software Developer', 'AI/ML Explorer', 'Curious Thinker'],
   currentlyExploring: 'Machine Learning & AI',
+  interning: 'IIT Mandi, December 2026',
+  memberOf: 'XCEED, NIT Jalandhar',
   email: 'hridyas.ic.25@nitj.ac.in',
   resume: '/Hridya-Sharma-Resume.pdf',
   // An image in /public; set to null to show the typographic placeholder instead.
@@ -23,13 +25,15 @@ export const profile = {
 }
 
 /** Repos shown under "Selected" in the open-workspace section. */
-export const pinnedRepos = ['Ecommerce-frontend', 'HSNMATCHER', 'BAH-DATA', 'BlogPost', 'ML-fundamentals', 'expense_tracker_mini']
+export const pinnedRepos = ['hridya-portfolio', 'HSNMATCHER', 'Ecommerce-frontend', 'BAH-DATA', 'BlogPost', 'ML-fundamentals']
 
 /**
  * Shown when a repository has no description on GitHub. Adding a description on GitHub
  * itself takes priority over these.
  */
 export const repoBlurbs: Record<string, string> = {
+  'hridya-portfolio': 'This library: React, TypeScript and Three.js.',
+  'Titanic-survival-prediction': 'Predicting who survived the Titanic, with logistic regression and threshold tuning.',
   'Ecommerce-frontend': 'CartVerse storefront: React, Vite, Tailwind, JWT auth and an admin console.',
   'Ecommerce-backend': 'CartVerse API: FastAPI, SQLAlchemy, Alembic and PostgreSQL with row-locked checkout.',
   HSNMATCHER: 'Plain-English product → HSN/SAC code, via pgvector retrieval and LLM reranking.',

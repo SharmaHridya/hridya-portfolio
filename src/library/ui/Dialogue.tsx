@@ -1,22 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
-import { GREET_CHOICES, prefersReducedMotion, useLibrary } from '../store'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { GREET_CHOICES, prefersReducedMotion, useLibrary, type GreetChoice } from '../store'
+import { desk, onto } from '../world/deskMarks'
 
-// Hridya's welcome, as a cozy game dialogue box: her name tag, the line typed out, then the choices.
-// Every choice opens its shelf immediately; "look around" (or just walking away) closes it.
+// Hridya's welcome. There is no box: what she says is set beside her, and what the visitor can answer is written on the
+// two blank pages of the book lying open between them, a line at a time, as if she were writing it for them.
+// Every choice opens its shelf immediately; "I'll look around" (or just walking away) closes it.
 
-const LINE = 'Hi! I’m Hridya. What would you like to explore today?'
+const LINES = ['Hi! I’m Hridya.', 'What would you like to explore today?']
+const CHARS = LINES.join('').length
+const ANSWERS: { label: string; choice: GreetChoice | null }[] = [...GREET_CHOICES.map((c) => ({ label: c.label, choice: c })), { label: 'I’ll look around', choice: null }]
 
 export function Dialogue() {
   const greeting = useLibrary((s) => s.greeting)
   const choose = useLibrary((s) => s.chooseGreeting)
   const open = greeting === 'talking'
   const [typed, setTyped] = useState(0)
-  const first = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const said = useRef<HTMLParagraphElement>(null)
+  const pages = useRef<(HTMLUListElement | null)[]>([])
 
   useEffect(() => {
     if (!open) return
+    root.current?.focus({ preventScroll: true })
     if (prefersReducedMotion()) {
-      setTyped(LINE.length)
+      setTyped(CHARS)
       return
     }
     setTyped(0)
@@ -24,39 +31,65 @@ export function Dialogue() {
     const id = window.setInterval(() => {
       i += 1
       setTyped(i)
-      if (i >= LINE.length) window.clearInterval(id)
+      if (i >= CHARS) window.clearInterval(id)
     }, 28)
     return () => window.clearInterval(id)
   }, [open])
 
-  const done = typed >= LINE.length
+  // The words stay on the pages, and by her side, wherever those are on the screen.
   useEffect(() => {
-    if (open && done) first.current?.focus({ preventScroll: true })
-  }, [open, done])
+    if (!open) return
+    let raf = 0
+    const from = desk.seen
+    const frame = () => {
+      raf = requestAnimationFrame(frame)
+      if (desk.seen === from) return
+      ;[desk.left, desk.right].forEach((q, i) => {
+        const el = pages.current[i]
+        if (!el) return
+        const w = (q[2] - q[0] + q[4] - q[6]) / 2
+        const h = (q[5] - q[3] + q[7] - q[1]) / 2
+        el.style.width = `${w}px`
+        el.style.height = `${h}px`
+        el.style.fontSize = `${Math.min(h * 0.205, w * 0.155)}px`
+        el.style.transform = onto(w, h, q)
+      })
+      const s = said.current!.style
+      s.setProperty('--bx', `${desk.beside[0]}px`)
+      s.setProperty('--by', `${desk.beside[1]}px`)
+      s.setProperty('--ay', `${desk.above[1]}px`)
+      root.current!.dataset.placed = 'true'
+    }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [open])
 
+  const done = typed >= CHARS
   return (
-    <div
-      role="dialog"
-      aria-labelledby="lib-hridya-line"
-      aria-hidden={!open}
-      data-show={open}
-      className="lib-fade lib-paper lib-card absolute bottom-4 left-1/2 z-30 w-[min(40rem,calc(100%-2rem))] -translate-x-1/2 px-6 pb-5 pt-7 sm:bottom-8"
-    >
-      <p className="absolute -top-3.5 left-6 rounded-full bg-[#33493a] px-4 py-1 font-serif text-[1.05rem] font-semibold text-[#f6eedd] shadow">Hridya</p>
-      <p id="lib-hridya-line" className="min-h-[3.2rem] font-serif text-[1.35rem] leading-snug sm:text-[1.5rem]" aria-label={LINE}>
-        <span aria-hidden>{LINE.slice(0, typed)}</span>
-        {!done && <span className="ml-0.5 inline-block h-5 w-[2px] translate-y-0.5 animate-pulse bg-[#33493a]" aria-hidden />}
+    <div ref={root} role="dialog" tabIndex={-1} aria-labelledby="lib-hridya-line" inert={!open} data-show={open} className="lib-welcome">
+      <p ref={said} id="lib-hridya-line" className="lib-said" aria-label={LINES.join(' ')}>
+        {LINES.map((line, i) => {
+          const n = Math.max(0, typed - (i ? LINES[0].length : 0))
+          // The rest is there but unseen, so nothing moves as she talks.
+          return (
+            <span key={line} aria-hidden>
+              {line.slice(0, n)}
+              <span className="invisible">{line.slice(n)}</span>
+            </span>
+          )
+        })}
       </p>
-      <div data-show={done} className="lib-fade mt-4 flex flex-wrap gap-2">
-        {GREET_CHOICES.map((c, i) => (
-          <button key={c.id} ref={i === 0 ? first : undefined} type="button" tabIndex={open && done ? 0 : -1} className="lib-btn lib-btn-primary !py-2.5" onClick={() => choose(c)}>
-            {c.label}
-          </button>
-        ))}
-        <button type="button" tabIndex={open && done ? 0 : -1} className="lib-btn lib-btn-ghost !py-2.5" onClick={() => choose(null)}>
-          I’ll look around
-        </button>
-      </div>
+      {[0, 1].map((side) => (
+        <ul key={side} ref={(el) => void (pages.current[side] = el)} data-written={open && done} className="lib-answers">
+          {ANSWERS.slice(side * 3, side * 3 + 3).map((a, i) => (
+            <li key={a.label}>
+              <button type="button" disabled={!done} style={{ '--i': side * 3 + i } as CSSProperties} onClick={() => choose(a.choice)}>
+                <span>{a.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ))}
     </div>
   )
 }
@@ -72,9 +105,8 @@ export function DialogueReply() {
     return () => window.clearTimeout(t)
   }, [reply])
   return (
-    <div data-show={show} aria-live="polite" className="lib-fade lib-paper lib-card pointer-events-none absolute bottom-4 left-4 z-30 max-w-[22rem] px-5 py-3.5 sm:bottom-8 sm:left-8">
-      <p className="font-serif text-[0.95rem] font-semibold text-[#33493a]">Hridya</p>
-      <p className="mt-0.5 font-serif text-[1.1rem] leading-snug">{reply?.text}</p>
-    </div>
+    <p data-show={show} aria-live="polite" className="lib-said lib-reply">
+      {reply?.text}
+    </p>
   )
 }

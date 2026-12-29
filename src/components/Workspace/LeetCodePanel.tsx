@@ -17,8 +17,9 @@ export function LeetCodePanel() {
 
   if (error && !data) return <ErrorState message={error} onRetry={reload} dark />
 
+  // Its columns follow the width of the panel it sits in, not the window.
   return (
-    <div>
+    <div className="@container">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <a href={profile.links.leetcode} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-3">
           <LeetCodeIcon className="size-5 text-muted transition-colors group-hover:text-ink" />
@@ -37,8 +38,8 @@ export function LeetCodePanel() {
           <DarkSkeleton className="h-44" />
         </div>
       ) : data ? (
-        <div className="mt-10 grid gap-10 lg:grid-cols-12">
-          <div className="flex items-center gap-6 lg:col-span-4">
+        <div className="mt-10 grid gap-10 @xl:grid-cols-2 @5xl:grid-cols-12">
+          <div className="flex items-center gap-6 @5xl:col-span-4">
             <Donut data={data} />
             <ul className="flex-1 space-y-3">
               {DIFFICULTY.map((d) => (
@@ -60,7 +61,7 @@ export function LeetCodePanel() {
             </ul>
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:col-span-3 lg:border-l lg:border-line lg:pl-8">
+          <dl className="grid grid-cols-2 content-start gap-x-6 gap-y-5 @xl:border-l @xl:border-line @xl:pl-8 @5xl:col-span-3">
             <Stat label="contest rating" value={data.contest ? data.contest.rating.toLocaleString() : 'Unrated'} hint={data.contest ? `${data.contest.attended} contests · top ${data.contest.topPercentage}%` : 'no rated contests yet'} />
             <Stat label="global rank" value={`#${data.ranking.toLocaleString()}`} />
             <Stat label="current streak" value={`${data.streak}d`} />
@@ -71,7 +72,7 @@ export function LeetCodePanel() {
             </div>
           </dl>
 
-          <div className="lg:col-span-5 lg:border-l lg:border-line lg:pl-8">
+          <div className="@xl:col-span-2 @5xl:col-span-5 @5xl:border-l @5xl:border-line @5xl:pl-8">
             <p className="font-mono text-[0.8rem] text-muted">topics covered · problems solved</p>
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[0.95rem] leading-relaxed">
               {data.topics.slice(0, 22).map((t) => (
@@ -90,7 +91,7 @@ export function LeetCodePanel() {
             </ul>
           </div>
 
-          <div className="lg:col-span-12">
+          <div className="@xl:col-span-2 @5xl:col-span-12">
             <p className="font-mono text-[0.8rem] text-muted">recently accepted</p>
             <ul className="mt-3 divide-y divide-line border-y border-line">
               {data.recent.slice(0, 4).map((r) => (
@@ -115,7 +116,7 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
   return (
     <div>
       <dt className="font-mono text-[0.8rem] text-muted">{label}</dt>
-      <dd className="mt-0.5 font-display text-2xl font-normal tracking-[-0.02em] tabular-nums">{value}</dd>
+      <dd className="mt-0.5 font-display text-xl font-normal tracking-[-0.02em] tabular-nums">{value}</dd>
       {hint && <dd className="font-mono text-[0.8rem] text-muted">{hint}</dd>}
     </div>
   )
