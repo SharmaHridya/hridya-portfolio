@@ -1,6 +1,6 @@
-import { useGLTF } from '@react-three/drei'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useModel } from './model'
 import { atDusk } from './dusk'
 import { rods, type Rod } from './forge'
 import { GATE, LEAVES } from './gatePlan'
@@ -44,7 +44,7 @@ function boxes(list: { at: [number, number, number]; size: [number, number, numb
 }
 
 export function GardenGate() {
-  const gltf = useGLTF(WORLD_URL)
+  const gltf = useModel(WORLD_URL)
   const parts = useMemo(() => {
     const iron = new THREE.MeshStandardMaterial({ color: '#1b1518', metalness: 0.5, roughness: 0.45, envMapIntensity: 0.6 })
     const gilt = new THREE.MeshStandardMaterial({ color: '#e2a94e', emissive: '#6a3c10', emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.34, envMapIntensity: 1.5 })

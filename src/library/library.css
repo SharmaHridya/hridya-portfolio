@@ -997,6 +997,14 @@
 /* ------------------------------------------------------------------------------------------------ Over the open room */
 
 /* Top left, in every room: whose library it is, and the way to her résumé. */
+/* On a phone the résumé and profile links share the row, so the sound switch drops below. */
+@media (max-width: 639px) {
+  .lib-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 6rem;
+  }
+}
 .lib-front {
   position: absolute;
   left: 1.5rem;

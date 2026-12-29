@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { approach, follow } from '../approach'
 import { DESK_SPOT, FACE } from '../world/deskSpot'
+import { step as footstep } from '../sound/sound'
 import { prefersReducedMotion, useLibrary } from '../store'
 import { stopOf } from '../tour'
 import { GATE_LEAVES } from '../world/GardenGate'
@@ -187,7 +188,9 @@ export function Entrance({ doors }: { doors: Doors | null }) {
     const w = sway.current
     const pace = Math.min(1, Math.abs(a.speed) / 0.12)
     w.stride = THREE.MathUtils.damp(w.stride, a.at > 0.12 ? pace * w.keep : 0, 4, dt)
+    const paces = Math.floor(w.step / Math.PI)
     w.step += dt * 6.4 * pace
+    if (Math.floor(w.step / Math.PI) > paces && w.stride > 0.25) footstep(camera.position.z)
     w.x = THREE.MathUtils.damp(w.x, a.look.x, 3, dt)
     w.y = THREE.MathUtils.damp(w.y, a.look.y, 3, dt)
     camera.position.y += Math.sin(w.step) * 0.018 * w.stride

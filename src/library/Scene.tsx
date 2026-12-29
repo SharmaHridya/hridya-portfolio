@@ -9,6 +9,7 @@ import { ZoneVisit } from './camera/ZoneVisit'
 import { DeskHridya, greetHridya } from './characters/DeskHridya'
 import { Guests } from './characters/Guests'
 import { Regulars } from './characters/Npc'
+import { Ears } from './sound/Ears'
 import { useLibrary } from './store'
 import { arrivalProgress } from './ui/arrivalProgress'
 import { EveningSky } from './world/EveningSky'
@@ -16,6 +17,8 @@ import { FrontDetail } from './world/FrontDetail'
 import { GardenGate } from './world/GardenGate'
 import { gateView } from './world/gatePlan'
 import { Lamplight } from './world/Lamplight'
+import { ChimneySmoke } from './world/ChimneySmoke'
+import { Cat } from './world/Cat'
 import { Motes } from './world/Motes'
 import { Vines } from './world/Vines'
 import { LAYOUT } from './world/worldLayout'
@@ -78,6 +81,7 @@ export default function Scene() {
   const setQuality = useLibrary((s) => s.setQuality)
   const entry = useLibrary((s) => s.entry)
   const arrived = useLibrary((s) => s.arrived)
+  const navReady = useLibrary((s) => s.navReady)
   const high = quality === 'high'
   const [doors, setDoors] = useState<Doors | null>(null)
 
@@ -148,12 +152,16 @@ export default function Scene() {
         <GardenGate />
         <Vines />
         <FrontDetail />
+        <Cat />
+        <ChimneySmoke />
         <FirstFrames />
       </Suspense>
+      {navReady && <Regulars later />}
       <Entrance doors={doors} />
       <FirstPerson />
       <ZoneVisit />
       <Tour />
+      <Ears />
     </Canvas>
   )
 }

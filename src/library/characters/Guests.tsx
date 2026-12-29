@@ -1,14 +1,13 @@
-import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { useModel } from '../world/model'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { prefersReducedMotion, roomInView } from '../store'
 import { mendClips } from './clips'
 import { HRIDYA_URL } from './DeskHridya'
 
-// Other people with an evening to spend here: one reading in an armchair, one at the long table, one putting books
-// back, and one strolling along the shelves. They are the two regulars' models in other clothes, moving with the
+// Other people with an evening to spend here: one reading in an armchair and one strolling along the shelves. They are the two regulars' models in other clothes, moving with the
 // librarian's animations, which fit because all three share a skeleton.
 
 type Look = {
@@ -32,8 +31,6 @@ type Guest = Look & {
 
 const GUESTS: Guest[] = [
   { id: 'lounge', model: 'reader', clip: 'read', pos: [-5.4, 0, -2.1], yaw: 2.3, from: 0, clothes: [-0.66, 0.85, 0.72], skin: '#ffffff', hair: '#8a4b2c', extras: ['glasses'], book: '#7d2f33' },
-  { id: 'table', model: 'researcher', clip: 'read', pos: [0.74, 0, -0.6], yaw: -1.56, from: 2.1, clothes: [-1.9, 0.9, 0.85], skin: '#c99878', hair: '#1c1512', extras: ['glasses'], book: '#2f4a63' },
-  { id: 'shelves', model: 'reader', clip: 'shelve', pos: [3.6, 0, -3.8], yaw: Math.PI, from: 1.2, clothes: [2.75, 0.75, 0.9], skin: '#b98867', hair: '#241812', extras: ['scarf'], colour: '#c98a3c' },
   { id: 'stroller', model: 'researcher', clip: 'walk', pos: [2.3, 0, -0.4], yaw: Math.PI, from: 0, clothes: [-3.2, 0.9, 1.25], skin: '#f3d9c8', hair: '#b9aea6', extras: ['glasses', 'scarf'], colour: '#5a2e3a' },
 ]
 
@@ -153,8 +150,8 @@ const ROUND: { at: [number, number]; stop?: number; face?: number }[] = [
 const PACE = 0.62
 
 function Guest({ guest, env }: { guest: Guest; env: THREE.Texture }) {
-  const source = useGLTF(URLS[guest.model]).scene
-  const librarian = useGLTF(HRIDYA_URL)
+  const source = useModel(URLS[guest.model]).scene
+  const librarian = useModel(HRIDYA_URL)
   const root = useRef<THREE.Group>(null)
   const still = useMemo(prefersReducedMotion, [])
   const g = useMemo(() => {

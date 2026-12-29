@@ -81,7 +81,8 @@ function World() {
         else if (s.book && s.reading) s.closeCase()
         else if (s.zone) s.closeZone()
         else if (s.entry !== 'inside') s.skipIntro()
-      } else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
+      } else if (e.key === 'm' || e.key === 'M') s.setSound(!s.sound)
+      else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
       else if ((e.key === 'r' || e.key === 'R') && s.entry === 'inside') s.touring ? s.leaveTour() : s.goToStop(s.stop)
       else if (e.key === '?') s.setHelp(!s.helpOpen)
     }

@@ -1,8 +1,9 @@
-import { useAnimations, useGLTF } from '@react-three/drei'
+import { useAnimations } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { preloadModel, useModel } from '../world/model'
 import { camLock } from '../camera/lock'
 import { prefersReducedMotion, roomInView, useLibrary } from '../store'
 import { DESK_SPOT, FACE } from '../world/deskSpot'
@@ -36,7 +37,7 @@ export function greetHridya() {
 }
 
 export function DeskHridya() {
-  const { scene, animations } = useGLTF(HRIDYA_URL)
+  const { scene, animations } = useModel(HRIDYA_URL)
   const { gl, scene: world, camera } = useThree()
   const root = useRef<THREE.Group>(null)
   const { actions } = useAnimations(mendClips(animations), root)
@@ -238,10 +239,13 @@ export function DeskHridya() {
   })
 
   return (
-    <group ref={root} position={STAND} rotation={[0, 0, 0]} onClick={(e) => (e.stopPropagation(), greetHridya())}>
-      <primitive object={scene} />
+    <group position={STAND}>
+      <group ref={root} onClick={(e) => (e.stopPropagation(), greetHridya())}>
+        <primitive object={scene} />
+      </group>
       {/* Afternoon light for her: a warm window key, a wide soft fill from the other side so no half of her face goes
-          dark, and a gentle rim on her hair. All three fade out by the edge of the desk. */}
+          dark, and a gentle rim on her hair. All three fade out by the edge of the desk. They stay on while she is out
+          of sight: every surface in the library is redrawn from scratch when the number of lamps changes, which shows. */}
       <spotLight position={[-1.3, 2.2, 2.1]} target={aim} color="#ffe0b8" intensity={11} distance={5} angle={0.36} penumbra={1} decay={1.5} />
       <spotLight position={[1.5, 1.7, 2.2]} target={aim} color="#fff0e0" intensity={7} distance={5} angle={0.36} penumbra={1} decay={1.5} />
       <spotLight position={[1.0, 2.5, -1.3]} target={aim} color="#ffd09a" intensity={11} distance={3.6} angle={0.4} penumbra={1} decay={1.6} />
@@ -250,4 +254,4 @@ export function DeskHridya() {
   )
 }
 
-useGLTF.preload(HRIDYA_URL)
+preloadModel(HRIDYA_URL)

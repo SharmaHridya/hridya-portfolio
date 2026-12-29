@@ -1,7 +1,7 @@
-import { useGLTF } from '@react-three/drei'
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { preloadModel, useModel } from './model'
 import { colourBooks } from './clothColours'
 import { atDusk, BOOK_LIGHT } from './dusk'
 import { bound, markSpines } from './spines'
@@ -49,7 +49,7 @@ function turnRound(things: THREE.Object3D[]) {
 }
 
 export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }) {
-  const gltf = useGLTF(WORLD_URL)
+  const gltf = useModel(WORLD_URL)
   const manifest = useManifest()
   const groups = Object.keys(manifest.lightmaps)
   const maps = useLoader(THREE.TextureLoader, groups.map((g) => BASE + manifest.lightmaps[g].file))
@@ -208,4 +208,4 @@ const OPENING: [string, number, number][] = [
   ['piece_pawn_black_05001', -5.271, 2.286], // d6
 ]
 
-useGLTF.preload(WORLD_URL)
+preloadModel(WORLD_URL)

@@ -1,4 +1,4 @@
-import { BookOpen, Footprints, Keyboard, LayoutList, Signpost, X } from 'lucide-react'
+import { BookOpen, Footprints, Keyboard, LayoutList, Signpost, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { projects } from '../../data/projects'
 import { prefersReducedMotion, useLibrary } from '../store'
@@ -58,6 +58,8 @@ export function Hud() {
     else s.goToStop(s.stop)
   }
   const setHelp = useLibrary((s) => s.setHelp)
+  const sound = useLibrary((s) => s.sound)
+  const setSound = useLibrary((s) => s.setSound)
   return (
     <>
       <div data-arrived={arrived} className="lib-front">
@@ -69,7 +71,7 @@ export function Hud() {
         </p>
         <FrontLinks />
       </div>
-      <nav aria-label="Library controls" className="absolute right-4 top-4 flex gap-2 sm:right-6 sm:top-5">
+      <nav aria-label="Library controls" className="lib-controls absolute right-4 top-4 flex gap-2 sm:right-6 sm:top-5">
         <button type="button" className="lib-walnut lib-icon-btn" onClick={() => openIndex(true)} aria-label="Quick portfolio index" title="Quick index (I)">
           <LayoutList className="size-[1.15rem]" />
         </button>
@@ -84,6 +86,9 @@ export function Hud() {
             {touring ? <Footprints className="size-[1.15rem]" /> : <Signpost className="size-[1.15rem]" />}
           </button>
         )}
+        <button type="button" className="lib-walnut lib-icon-btn" onClick={() => setSound(!sound)} aria-label="Sound" aria-pressed={sound} title={`Sound ${sound ? 'on' : 'off'} (M)`}>
+          {sound ? <Volume2 className="size-[1.15rem]" /> : <VolumeX className="size-[1.15rem]" />}
+        </button>
         <button type="button" className="lib-walnut lib-icon-btn max-sm:!hidden" onClick={() => setHelp(true)} aria-label="Controls" title="Controls (?)">
           <Keyboard className="size-[1.15rem]" />
         </button>
@@ -276,6 +281,7 @@ export function HelpCard() {
     ['Click an object', 'Open it'],
     ['I', 'Quick index'],
     ['R', 'Leave or rejoin the tour'],
+    ['M', 'Sound on or off'],
     ['Esc', 'Close / step back'],
   ]
   return (

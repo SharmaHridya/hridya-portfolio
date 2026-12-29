@@ -41,6 +41,9 @@ type LibraryState = {
   reading: boolean
   hover: Hover
   quality: Quality
+  /** Whether the library may make sound. It never starts before the visitor has pressed something. */
+  sound: boolean
+  setSound: (on: boolean) => void
   debug: boolean
   navReady: boolean
   /** The opening doors have parted, so the welcome card can come in. */
@@ -95,6 +98,15 @@ type LibraryState = {
 
 let nonce = 0
 
+const SOUND_KEY = 'library-sound'
+function heard() {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
 export const useLibrary = create<LibraryState>((set, get) => ({
   entry: 'outside',
   setEntry: (entry) => set({ entry }),
@@ -113,6 +125,15 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   reading: false,
   hover: null,
   quality: 'high',
+  sound: heard(),
+  setSound: (sound) => {
+    try {
+      localStorage.setItem(SOUND_KEY, sound ? 'on' : 'off')
+    } catch {
+      // Private windows may refuse; the choice then lasts for this visit.
+    }
+    set({ sound })
+  },
   debug: typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug'),
   navReady: false,
   arrived: false,
