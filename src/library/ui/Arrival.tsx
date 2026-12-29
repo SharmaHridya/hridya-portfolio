@@ -59,6 +59,8 @@ type Hint = 'wait' | 'start' | 'idle' | 'none'
 
 export function Arrival() {
   const arrive = useLibrary((s) => s.arrive)
+  const skip = useLibrary((s) => s.skipIntro)
+  const skipped = useLibrary((s) => s.skipped)
   const [phase, setPhase] = useState<Phase>('writing')
   const [hint, setHint] = useState<Hint>('wait')
   const [started, setStarted] = useState(false)
@@ -83,7 +85,7 @@ export function Arrival() {
     /** The walk is the visitor's to make. */
     const walking = () => {
       const s = useLibrary.getState()
-      return now === 'ready' && !approach.through && !s.zone && !s.indexOpen && !s.helpOpen
+      return now === 'ready' && !approach.through && !s.skipped && !s.zone && !s.indexOpen && !s.helpOpen
     }
 
     const layout = () => {
@@ -146,7 +148,7 @@ export function Arrival() {
     }
     const onKey = (e: KeyboardEvent) => {
       if (taken(e)) return
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') go()
+      if (e.key === 'Enter' || e.key === ' ') go()
       else if (walking() && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'w', 's'].includes(e.key)) push(['ArrowDown', 'PageDown', 'w'].includes(e.key) ? 0.08 : -0.08)
     }
     const ears = new AbortController()
@@ -176,8 +178,9 @@ export function Arrival() {
         at += dt * rate
         if (at > BEATS.written - 250) setWritten(true)
       }
-      // Someone who already chose where to go (a project link, the index) is taken there, with no story and no walk.
-      const chosen = !!s.zone || (s.indexOpen && now === 'writing')
+      // Someone who already chose where to go (a project link, the index, past all this) is taken there, with no story
+      // and no walk.
+      const chosen = !!s.zone || s.skipped || (s.indexOpen && now === 'writing')
       if ((now === 'writing' || now === 'ready') && s.navReady && (still || chosen)) {
         setCut(now === 'ready')
         enter('leaving')
@@ -225,7 +228,7 @@ export function Arrival() {
         <span>Cold outside. Warm in the library.</span>
       </p>
       <p role="status" className="sr-only">
-        {phase === 'writing' ? 'Opening the library.' : still ? '' : 'The library is open. Press Enter to be shown in, or the down arrow to walk.'}
+        {phase === 'writing' ? 'Opening the library. Press Escape to skip the introduction.' : still ? '' : 'The library is open. Press Enter to be shown in, the down arrow to walk, or Escape to skip.'}
       </p>
       {!still && (
         <div className="lib-arrival-hints" aria-hidden>
@@ -237,6 +240,12 @@ export function Arrival() {
             {touch ? 'Keep swiping, the door is just ahead' : 'Keep scrolling, the door is just ahead'}
           </p>
         </div>
+      )}
+      {!still && (phase === 'writing' || phase === 'ready') && (
+        <button type="button" className="lib-skip" disabled={skipped} onClick={skip}>
+          {skipped ? 'Opening the doors…' : 'Skip intro'}
+          {!skipped && <span aria-hidden>→</span>}
+        </button>
       )}
       {cut && <div className="lib-arrival-cut" />}
     </div>

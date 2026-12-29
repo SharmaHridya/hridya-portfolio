@@ -25,6 +25,9 @@ type LibraryState = {
   /** Where the visitor is in the entrance sequence: on the path, walking through the door, or in the reading room. */
   entry: 'outside' | 'entering' | 'inside'
   setEntry: (e: 'outside' | 'entering' | 'inside') => void
+  /** The visitor has seen the opening before, or can't wait: straight to the front desk. */
+  skipped: boolean
+  skipIntro: () => void
   /** The welcome card is showing. The world behind it is already live. */
   intro: boolean
   /** The plain-text index of everything in the library. */
@@ -49,8 +52,6 @@ type LibraryState = {
   moveTarget: { x: number; z: number; nonce: number } | null
   /** Panel section to scroll to when a zone opens (e.g. the toolkit on the reading table). */
   section: string | null
-  /** What a letter begun at the writing desk is about. */
-  subject: string | null
   greeting: Greeting
   /** On the guided tour (scroll moves between stops), rather than wandering on foot. */
   touring: boolean
@@ -72,7 +73,7 @@ type LibraryState = {
   startExploring: () => void
   openIndex: (open: boolean) => void
   setHelp: (open: boolean) => void
-  openZone: (zone: ZoneId, opts?: { book?: string; reading?: boolean; section?: string; subject?: string }) => void
+  openZone: (zone: ZoneId, opts?: { book?: string; reading?: boolean; section?: string }) => void
   /** Takes a project's book from the shelf; with `reading`, straight on to its case study. */
   openBook: (slug: string, reading?: boolean) => void
   closeCase: () => void
@@ -97,6 +98,13 @@ let nonce = 0
 export const useLibrary = create<LibraryState>((set, get) => ({
   entry: 'outside',
   setEntry: (entry) => set({ entry }),
+  skipped: false,
+  skipIntro: () => {
+    if (get().entry === 'inside') return
+    set({ skipped: true })
+    // Before the library has loaded, the opening takes them in as soon as it has.
+    if (get().arrived) get().startExploring()
+  },
   intro: true,
   indexOpen: false,
   helpOpen: false,
@@ -112,7 +120,6 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   joystick: { x: 0, y: 0 },
   moveTarget: null,
   section: null,
-  subject: null,
   greeting: 'pending',
   greetReply: null,
   greetChoice: null,
@@ -137,7 +144,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   openZone: (zone, opts) => {
     const wasIntro = get().intro
     if (get().greeting === 'talking') set({ greeting: 'done' })
-    set({ zone, book: opts?.book ?? null, reading: !!opts?.reading, section: opts?.section ?? null, subject: opts?.subject ?? null, intro: false, indexOpen: false, hover: null, camera: { kind: 'focus', zone, nonce: ++nonce } })
+    set({ zone, book: opts?.book ?? null, reading: !!opts?.reading, section: opts?.section ?? null, intro: false, indexOpen: false, hover: null, camera: { kind: 'focus', zone, nonce: ++nonce } })
     // Leaving the intro by opening something directly still counts as exploring.
     if (wasIntro) set({ intro: false })
   },
@@ -160,7 +167,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   arrive: () => {
     set({ arrived: true })
     // The gate opens by itself. Without motion the visitor gets the welcome card and decides when to go in.
-    if (!prefersReducedMotion()) get().startExploring()
+    if (get().skipped || !prefersReducedMotion()) get().startExploring()
   },
   resetCamera: () => set({ zone: null, book: null, camera: { kind: 'reset', nonce: ++nonce } }),
   setJoystick: (x, y) => set({ joystick: { x, y } }),

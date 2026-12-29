@@ -4,7 +4,7 @@ import { CustomEase } from 'gsap/CustomEase'
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { approach, follow } from '../approach'
-import { DESK_SPOT, FACE } from '../characters/DeskHridya'
+import { DESK_SPOT, FACE } from '../world/deskSpot'
 import { prefersReducedMotion, useLibrary } from '../store'
 import { stopOf } from '../tour'
 import { GATE_LEAVES } from '../world/GardenGate'
@@ -89,11 +89,14 @@ export function Entrance({ doors }: { doors: Doors | null }) {
       setLeaves(1.42)
       pos.current.copy(to)
       look.current.copy(at)
+      // Moved here and now: the tour may take the camera over before another frame is drawn.
+      camera.position.copy(to)
+      camera.lookAt(at)
     }
     const s = useLibrary.getState()
     // Someone who has already picked a shelf goes straight to it; without motion, straight to the desk.
     const direct = !!s.zone || s.indexOpen
-    if (direct || prefersReducedMotion()) {
+    if (direct || s.skipped || prefersReducedMotion()) {
       if (direct) cut(INSIDE, ROOM_LOOK)
       else {
         cut(DESK_SPOT, FACE)
@@ -144,12 +147,19 @@ export function Entrance({ doors }: { doors: Doors | null }) {
           .call(greet, [], seconds - 1.7)
       },
     }
-    // Choosing a shelf half way up the path (from the index, say) is as good as walking there.
+    // Choosing a shelf half way up the path (from the index, say) is as good as walking there. So is skipping the walk.
     const unsubscribe = useLibrary.subscribe((s) => {
-      if (!s.zone || approach.through) return
+      const toDesk = s.skipped && s.entry === 'entering'
+      if (!toDesk && (!s.zone || approach.through)) return
+      unsubscribe()
       approach.through = true
       walk.current = null
-      cut(INSIDE, ROOM_LOOK)
+      paces?.kill()
+      if (s.zone) cut(INSIDE, ROOM_LOOK)
+      else {
+        cut(DESK_SPOT, FACE)
+        greet()
+      }
       sway.current.keep = 0
       finish()
     })
@@ -159,7 +169,7 @@ export function Entrance({ doors }: { doors: Doors | null }) {
       tl.kill()
       paces?.kill()
     }
-  }, [entry, doors, scene])
+  }, [entry, doors, scene, camera])
 
   useFrame((_, dt) => {
     if (!driving.current) return

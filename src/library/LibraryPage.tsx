@@ -65,7 +65,7 @@ function World() {
     if (slug && projects.some((p) => p.slug === slug)) useLibrary.getState().openBook(slug, true)
   }, [])
 
-  // Global keys: Esc steps back, I opens the index, R steps on or off the tour, ? shows controls.
+  // Global keys: Esc skips the opening or steps back, I opens the index, R steps on or off the tour, ? shows controls.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
@@ -80,7 +80,7 @@ function World() {
         else if (s.indexOpen) s.openIndex(false)
         else if (s.book && s.reading) s.closeCase()
         else if (s.zone) s.closeZone()
-        else if (s.intro) s.startExploring()
+        else if (s.entry !== 'inside') s.skipIntro()
       } else if (e.key === 'i' || e.key === 'I') s.openIndex(!s.indexOpen)
       else if ((e.key === 'r' || e.key === 'R') && s.entry === 'inside') s.touring ? s.leaveTour() : s.goToStop(s.stop)
       else if (e.key === '?') s.setHelp(!s.helpOpen)

@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { colourBooks } from './clothColours'
 import { atDusk, BOOK_LIGHT } from './dusk'
+import { bound, markSpines } from './spines'
 
 // The Blender-built library (exterior + reading room) with its baked lighting. Static meshes carry a second UV set and a
 // `lm` group in their glTF extras; each group has one lightmap, encoded sRGB as value / scale (see art pipeline gltf.py).
@@ -35,6 +36,18 @@ function glowingShades(material: THREE.MeshStandardMaterial) {
   material.customProgramCacheKey = () => 'glowing-shades'
 }
 
+/** Turns a set of things round where it stands. */
+function turnRound(things: THREE.Object3D[]) {
+  const box = new THREE.Box3()
+  for (const o of things) {
+    o.updateWorldMatrix(true, false)
+    box.expandByObject(o)
+  }
+  const c = box.getCenter(new THREE.Vector3())
+  const round = new THREE.Matrix4().makeTranslation(c.x, 0, c.z).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(-c.x, 0, -c.z))
+  for (const o of things) o.parent!.matrixWorld.clone().invert().multiply(round).multiply(o.matrixWorld).decompose(o.position, o.quaternion, o.scale)
+}
+
 export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }) {
   const gltf = useGLTF(WORLD_URL)
   const manifest = useManifest()
@@ -53,7 +66,7 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
       byGroup[g] = t
     })
     const cache = new Map<string, THREE.Material>()
-    const books = new THREE.MeshBasicMaterial({ vertexColors: true, color: BOOK_LIGHT.clone().multiplyScalar(manifest.books.scale) })
+    const books = bound(new THREE.MeshBasicMaterial({ vertexColors: true, color: BOOK_LIGHT.clone().multiplyScalar(manifest.books.scale) }))
     gltf.scene.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
@@ -61,6 +74,7 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
       if (src.name === 'books_baked') {
         const group = byGroup[o.userData.lm as string]
         if (mesh.geometry.attributes.color || !group) {
+          if (mesh.geometry.attributes.color) markSpines(mesh)
           mesh.material = books
           return
         }
@@ -144,6 +158,25 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
     gltf.scene.getObjectByName('chess_chair_a')?.rotation.set(0, Math.PI, 0)
     gltf.scene.getObjectByName('chess_chair_b')?.rotation.set(0, 0, 0)
     gltf.scene.getObjectByName('chess')?.rotation.set(0, 0, 0)
+    // The reference set on the front desk showed the visitor its pages: turn it so its spines do.
+    gltf.scene.updateMatrixWorld(true)
+    const reference: THREE.Mesh[] = []
+    const at = new THREE.Vector3()
+    gltf.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh || !(mesh.material as THREE.Material).name.startsWith('book_encyclopedia')) return
+      new THREE.Box3().setFromObject(mesh).getCenter(at)
+      if (at.x > 5 && at.x < 5.8 && at.z > 2.5 && at.z < 2.9) reference.push(mesh)
+    })
+    if (reference.length && !gltf.scene.userData.turned) turnRound(reference)
+    gltf.scene.userData.turned = true
+    // The writing desk was built with its back to its chair. What stood on it, and the frames on the wall above, have
+    // given way to better: see WritingSet.tsx and WallPictures.tsx.
+    gltf.scene.getObjectByName('writing_desk')?.rotation.set(0, Math.PI, 0)
+    for (const name of REPLACED) {
+      const o = gltf.scene.getObjectByName(name)
+      if (o) o.visible = false
+    }
     // A few moves into a quiet king's-pawn game. World x/z of each piece; the regulars move the knights from here.
     gltf.scene.updateMatrixWorld(true)
     for (const [name, x, z] of OPENING) {
@@ -161,6 +194,8 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
 
   return <primitive object={scene} />
 }
+
+const REPLACED = ['wdesk_gallery', 'wdesk_cubby0', 'wdesk_cubby1', 'wdesk_cubby2', 'wdesk_cubby3', 'wdesk_journal', 'inkwell', 'pen', 'ach_frame_0', 'ach_frame_1', 'ach_frame_2', 'ach_frame_3']
 
 const OPENING: [string, number, number][] = [
   ['piece_king_white001', -5.329, 1.998], // the export had kings and queens on each other's squares

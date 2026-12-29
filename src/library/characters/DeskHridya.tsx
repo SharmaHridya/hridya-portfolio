@@ -5,19 +5,26 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { camLock } from '../camera/lock'
 import { prefersReducedMotion, roomInView, useLibrary } from '../store'
-import { EYE } from '../world/worldLayout'
+import { DESK_SPOT, FACE } from '../world/deskSpot'
+import { desk } from '../world/deskMarks'
+import { lineAt } from '../world/DeskBook'
+import { roomProbe } from '../world/roomProbe'
 import { mendClips } from './clips'
+import { createRig, GESTURES, pointAt, type GestureName, type Pose } from './gestures'
 import { usePosedBones } from './usePosedBones'
 
 // Hridya at the reception desk. She stands behind the counter reading the ledger; when the visitor walks up to the
 // desk (or clicks it, or her) the camera settles in front of the counter; she finishes her line, lays the ledger
-// aside, looks up (head first, shoulders after), waves, and the welcome dialogue opens. After a choice she idles for a moment, then goes back to her reading.
+// aside, looks up (head first, shoulders after), waves, and the welcome dialogue opens. While the visitor decides she is
+// never quite still (gestures.ts): she offers them the book, sips her tea, and points to whichever line they are
+// looking at. After a choice she idles for a moment, then goes back to her reading.
 
 export const HRIDYA_URL = '/models/characters/hridya.glb'
 const STAND = new THREE.Vector3(4.5, 0, 2.05) // behind the counter (top 1.05 m), facing the room (+Z)
-export const DESK_SPOT = new THREE.Vector3(4.5, EYE, 3.65) // where the visitor stands, across the counter
-export const FACE = new THREE.Vector3(4.5, 1.18, 2.1) // aim a little low, so the book on the desk is in view too
 const NEAR = 1.5 // walking this close to the desk spot is enough to say hello
+
+/** What she does while she waits, in no fixed order, but never the same thing twice running. */
+const PASTIMES: GestureName[] = ['sip', 'glasses', 'chin', 'look', 'hair', 'shrug', 'offer']
 
 type Clip = 'desk_read' | 'desk_notice' | 'wave' | 'talk' | 'desk_idle'
 
@@ -39,22 +46,19 @@ export function DeskHridya() {
   const current = useRef<THREE.AnimationAction | null>(null)
   const lookWeight = useRef(0)
   const lookOn = useRef(false) // head follows the visitor only once she has actually looked up
-  const head = useMemo(() => scene.getObjectByName('head') ?? null, [scene])
-  const keepPose = usePosedBones(useMemo(() => [head], [head]))
+  const rig = useMemo(() => createRig(scene), [scene])
+  const head = rig.head
+  const keepPose = usePosedBones(rig.moved)
+  const busy = useRef({ name: null as GestureName | null, t: 0, wait: Infinity, left: [] as GestureName[], line: -1, point: 0 })
 
   // Light her with the room itself: one cube capture from just in front of the desk, used as her environment map.
   useEffect(() => {
-    const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-    const cam = new THREE.CubeCamera(0.05, 60, rt)
-    cam.position.set(4.5, 1.35, 2.9)
-    if (root.current) root.current.visible = false
-    cam.update(gl, world)
-    if (root.current) root.current.visible = true
+    const light = roomProbe(gl, world, [root.current])
     scene.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
       if (!(o as THREE.Mesh).isMesh || !m) return
       o.castShadow = false
-      m.envMap = rt.texture
+      m.envMap = light
       m.envMapIntensity = 2.2
       if (m.name.startsWith('hridya_hair') && 'specularIntensity' in m) {
         ;(m as THREE.MeshPhysicalMaterial).specularIntensity = 0.7
@@ -62,7 +66,6 @@ export function DeskHridya() {
       }
       m.needsUpdate = true
     })
-    return () => rt.dispose()
   }, [gl, world, scene])
 
   const play = (name: Clip, fade = 0.5, once = false) => {
@@ -83,6 +86,8 @@ export function DeskHridya() {
   useEffect(() => {
     const timers: number[] = []
     const at = (ms: number, fn: () => void) => void timers.push(window.setTimeout(fn, ms))
+    const b = busy.current
+    b.wait = Infinity
     if (greeting === 'pending') {
       lookOn.current = false
       play('desk_read', 0.3)
@@ -91,6 +96,11 @@ export function DeskHridya() {
         lookOn.current = true
         play('desk_idle', 0.2)
         at(300, () => useLibrary.getState().setGreeting('talking'))
+      } else if (useLibrary.getState().skipped) {
+        // Someone in a hurry: she is already looking up.
+        lookOn.current = true
+        play('wave', 0.25, true)
+        at(1100, () => useLibrary.getState().setGreeting('talking'))
       } else {
         // Beat by beat, while the camera settles (1.6 s): keep reading a moment, then notice.
         at(700, () => play('desk_notice', 0.45, true)) // close the ledger 0.2-0.9 s in, head up 0.8-1.7 s in
@@ -101,12 +111,21 @@ export function DeskHridya() {
     } else if (greeting === 'talking') {
       lookOn.current = true
       play('talk', 0.6)
+      if (!prefersReducedMotion()) {
+        at(1500, () => {
+          play('desk_idle', 0.8)
+          Object.assign(b, { name: 'offer', t: 0 })
+        })
+        b.wait = 1.2
+      }
     } else if (greeting === 'done') {
       play('desk_idle', 0.6)
+      if (!prefersReducedMotion()) Object.assign(b, b.name === 'sip' ? {} : { name: 'nod', t: 0 }, { wait: 2 })
       // Back to her ledger, but not while the visitor is still standing in front of her.
       const settle = () => {
         if (camera.position.distanceTo(DESK_SPOT) < 2.4) return at(1500, settle)
         lookOn.current = false
+        b.wait = Infinity
         play('desk_read', 1.2)
       }
       at(7000, settle)
@@ -145,7 +164,49 @@ export function DeskHridya() {
     }
   }, [greeting, camera])
 
-  const tmp = useMemo(() => ({ hp: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), look: new THREE.Quaternion(), e: new THREE.Euler() }), [])
+  /** What she is in the middle of, if anything. */
+  const whatNow = (dt: number): Pose | null => {
+    const b = busy.current
+    if (import.meta.env.DEV) {
+      const held = (window as unknown as { __gesture?: [GestureName | 'point', number] }).__gesture
+      if (held) return held[0] === 'point' ? pointAt(lineAt(held[1]), 1) : GESTURES[held[0]].pose(held[1])
+    }
+    // A line in the book that the visitor is looking at comes before anything else, once she has put her cup down.
+    const line = greeting === 'talking' && !prefersReducedMotion() ? desk.line : -1
+    if (line >= 0 && b.name && b.name !== 'sip') {
+      const g = GESTURES[b.name]
+      b.t = Math.max(b.t, g.seconds * 0.7) // finish up
+    }
+    if (line >= 0 && !b.name && (b.point < 0.02 || line < 3 === b.line < 3)) b.line = line
+    const pointing = line >= 0 && !b.name && line < 3 === b.line < 3
+    b.point = THREE.MathUtils.damp(b.point, pointing ? 1 : 0, 5.5, dt)
+    if (b.line >= 0) {
+      lineAt(b.line, tmp.to)
+      if (b.point < 0.02 && !pointing) b.line = -1
+      else {
+        if (b.point < 0.05) tmp.line.copy(tmp.to)
+        tmp.line.lerp(tmp.to, 1 - Math.exp(-9 * dt))
+        b.wait = 1.6
+        return pointAt(tmp.line, b.point)
+      }
+    }
+    if (b.name) {
+      const g = GESTURES[b.name]
+      b.t += dt
+      if (b.t < g.seconds) return g.pose(b.t)
+      b.name = null
+      b.wait = 0.9 + Math.random() * 1.6
+    }
+    b.wait -= dt
+    if (b.wait > 0 || !lookOn.current) return null
+    if (!b.left.length) b.left = [...PASTIMES].sort(() => Math.random() - 0.5)
+    b.name = b.left.pop()!
+    b.t = 0
+    b.wait = Infinity
+    return null
+  }
+
+  const tmp = useMemo(() => ({ d: new THREE.Vector3(), to: new THREE.Vector3(), line: new THREE.Vector3(), hp: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), look: new THREE.Quaternion(), e: new THREE.Euler() }), [])
   useFrame((_, dt) => {
     if (root.current && !(root.current.visible = roomInView(camera.position.z))) return
     // Walking up to the desk is enough to say hello.
@@ -156,18 +217,24 @@ export function DeskHridya() {
     }
     // Once she has looked up, her head follows the visitor a little (on top of the animation).
     lookWeight.current = THREE.MathUtils.damp(lookWeight.current, lookOn.current ? 1 : 0, 2.2, dt)
-    if (!head || lookWeight.current < 0.01) return
+    const pose = whatNow(Math.min(dt, 0.05))
+    if (lookWeight.current < 0.01 && !pose) return rig.carry(false, dt)
     keepPose()
+    scene.updateMatrixWorld()
+    rig.lean(pose?.lean ?? 0)
+    const w = lookWeight.current * (pose?.eyes ?? 1)
     head.getWorldPosition(tmp.hp)
-    const d = camera.position.clone().sub(tmp.hp)
-    const yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -0.6, 0.6)
-    const pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.35, 0.35)
-    tmp.look.setFromEuler(tmp.e.set(pitch * lookWeight.current, yaw * lookWeight.current, 0, 'YXZ'))
+    const d = tmp.d.copy(camera.position).sub(tmp.hp)
+    const yaw = THREE.MathUtils.clamp(Math.atan2(d.x, d.z), -0.6, 0.6) * w + (pose?.turn ?? 0)
+    const pitch = THREE.MathUtils.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.35, 0.35) * w + (pose?.nod ?? 0)
+    tmp.look.setFromEuler(tmp.e.set(pitch, yaw, pose?.tilt ?? 0, 'YXZ'))
     head.getWorldQuaternion(tmp.q)
     head.parent!.getWorldQuaternion(tmp.pq)
     // Undo whatever pitch the clip has the head at (reading pose looks down), then aim.
     tmp.q.premultiply(tmp.look)
     head.quaternion.copy(tmp.pq.invert().multiply(tmp.q))
+    if (pose) rig.arms(pose)
+    rig.carry(!!pose?.cup, dt)
   })
 
   return (

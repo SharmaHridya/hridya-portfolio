@@ -151,40 +151,10 @@
   margin-block: 0.3rem 0.2rem;
 }
 
-/* What is being studied: a name and how it is going, opening onto a sentence. */
-.lib-topic {
-  border-top: 1px solid var(--rule);
-}
-.lib-topic summary {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.6rem 0;
-  cursor: pointer;
-  list-style: none;
-}
-.lib-topic summary::-webkit-details-marker {
-  display: none;
-}
-.lib-topic summary:hover {
-  color: var(--oxblood);
-}
-.lib-topic summary small {
-  font-size: 1rem;
-  font-style: italic;
-  color: var(--soft);
-}
-.lib-topic > div {
-  padding-bottom: 0.9rem;
-  animation: lib-rise 0.45s var(--ease-out-expo) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lib-stop *,
   .lib-stop *::before,
-  .lib-stop *::after,
-  .lib-topic > div {
+  .lib-stop *::after {
     animation: none !important;
     transition: none !important;
   }

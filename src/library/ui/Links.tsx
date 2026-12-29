@@ -1,6 +1,7 @@
 import { profile } from '../../data/profile'
 
-// Her résumé, profiles and email: what a visitor in a hurry came for. Set as plain links wherever they would look first.
+// Her résumé, profiles and email: what a visitor in a hurry came for. The first three are on screen from the start and
+// stay there; the full set is wherever they would look next.
 
 const LINKS = [
   { label: 'Résumé', href: profile.resume },
@@ -26,5 +27,19 @@ export function Links({ slip }: { slip?: boolean }) {
         )
       })}
     </ul>
+  )
+}
+
+/** Always in the corner of the screen, from the misted glass onwards. */
+export function FrontLinks() {
+  return (
+    <nav aria-label="Résumé and profiles" className="lib-walnut lib-front-links">
+      {LINKS.slice(0, 3).map(({ label, href }) => (
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer">
+          {label}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ))}
+    </nav>
   )
 }

@@ -4,7 +4,7 @@ import { projects } from '../../data/projects'
 import { prefersReducedMotion, useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
 import { INDEX_ITEMS, ZoneContent } from './content'
-import { Links } from './Links'
+import { FrontLinks, Links } from './Links'
 
 export const isCoarse = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
@@ -60,13 +60,14 @@ export function Hud() {
   const setHelp = useLibrary((s) => s.setHelp)
   return (
     <>
-      {/* The opening spells the name out itself. */}
-      <div data-show={arrived} className="lib-fade pointer-events-none absolute left-4 top-4 sm:left-6 sm:top-5">
-        <p className="lib-walnut lib-sign pointer-events-auto">
+      <div data-arrived={arrived} className="lib-front">
+        {/* The opening spells the name out itself. */}
+        <p data-show={arrived} className="lib-fade lib-walnut lib-sign">
           <BookOpen className="size-4" aria-hidden />
           <b>The Living Library</b>
           <span>Hridya Sharma</span>
         </p>
+        <FrontLinks />
       </div>
       <nav aria-label="Library controls" className="absolute right-4 top-4 flex gap-2 sm:right-6 sm:top-5">
         <button type="button" className="lib-walnut lib-icon-btn" onClick={() => openIndex(true)} aria-label="Quick portfolio index" title="Quick index (I)">
@@ -131,7 +132,6 @@ export function ZonePanel() {
   }, [zone])
   const shown = zone ?? last
   const section = useLibrary((s) => s.section)
-  const subject = useLibrary((s) => s.subject) ?? undefined
   const heading = useRef<HTMLHeadingElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -174,7 +174,7 @@ export function ZonePanel() {
           </header>
           <div ref={scroller} className="lib-page-body lib-scroll">
             <div key={`${z.id}-${book}`} className={screen ? undefined : 'lib-turn'}>
-              <ZoneContent zone={z.id} mode={{ book, onOpenBook: openBook, subject }} />
+              <ZoneContent zone={z.id} mode={{ book, onOpenBook: openBook }} />
             </div>
           </div>
         </div>

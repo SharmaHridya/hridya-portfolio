@@ -278,21 +278,23 @@
   top: 0;
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  padding: 0.15em 0.6em 0.35em 0.7em;
   transform-origin: 0 0;
   font-family: var(--font-hand);
-  font-weight: 650;
-  line-height: 1;
+  line-height: 0.95;
   color: #22304c;
 }
 .lib-answers li {
   display: grid;
-  border-bottom: 1px solid rgba(60, 90, 140, 0.24);
 }
-.lib-answers li:last-child {
-  border-color: transparent;
+.lib-answers li + li {
+  border-top: 1px dashed rgba(150, 58, 44, 0.4);
 }
 .lib-answers button {
+  display: grid;
+  grid-template-columns: 1.55em minmax(0, 1fr);
+  align-items: center;
+  gap: 0.36em;
+  padding-inline: 0.12em;
   pointer-events: auto;
   text-align: left;
   white-space: nowrap;
@@ -302,25 +304,51 @@
 .lib-answers button:disabled {
   pointer-events: none;
 }
+.lib-answers svg {
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #a5392b;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: rotate 0.35s var(--ease-out-expo);
+}
+.lib-answers[data-written='true'] svg {
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset 0.7s calc(var(--i) * 0.13s) ease-out,
+    rotate 0.35s var(--ease-out-expo);
+}
 .lib-answers button > span {
-  position: relative;
-  display: inline-block;
-  padding: 0.12em 0.1em 0.1em 0;
+  display: grid;
+  justify-items: start;
   clip-path: inset(-20% 100% -30% 0);
-  transform-origin: 0 60%;
-  transition: scale 0.3s var(--ease-out-expo);
 }
 .lib-answers[data-written='true'] button > span {
   clip-path: inset(-20% -10% -30% 0);
-  transition:
-    clip-path 0.42s calc(var(--i) * 0.13s) ease-out,
-    scale 0.3s var(--ease-out-expo);
+  transition: clip-path 0.42s calc(var(--i) * 0.13s + 0.15s) ease-out;
+}
+.lib-answers b {
+  position: relative;
+  font-weight: 700;
+}
+.lib-answers small {
+  margin-top: 0.12em;
+  font-size: 0.66em;
+  font-weight: 500;
+  color: #6b5a48;
+}
+.lib-answers[data-small='true'] small {
+  display: none;
 }
 /* Underlined in red pen. */
-.lib-answers button > span::after {
+.lib-answers b::after {
   content: '';
   position: absolute;
-  inset: auto 0 -0.06em;
+  inset: auto -0.1em -0.04em;
   height: 0.09em;
   border-radius: 50%;
   background: currentColor;
@@ -332,16 +360,16 @@
 .lib-answers button:is(:hover, :focus-visible) {
   color: #a5331f;
 }
-.lib-answers button:is(:hover, :focus-visible) > span {
-  scale: 1.09;
+.lib-answers button:is(:hover, :focus-visible) svg {
+  rotate: -8deg;
 }
-.lib-answers button:is(:hover, :focus-visible) > span::after {
+.lib-answers button:is(:hover, :focus-visible) b::after {
   scale: 1 1;
 }
 /* Her reply, after a choice. */
 .lib-reply {
   left: 2rem;
-  top: 6.5rem;
+  top: 9.5rem;
   z-index: 30;
   translate: none;
   pointer-events: none !important;
@@ -732,50 +760,6 @@
   color: var(--oxblood);
 }
 
-/* Dividers standing above the notebook they open. */
-.lib-tabs {
-  display: flex;
-  gap: 3px;
-  margin-bottom: 1.6rem;
-  border-bottom: 1px solid #b59d72;
-}
-.lib-tabs button {
-  flex: 1;
-  border: 1px solid #c9b385;
-  border-bottom: 0;
-  border-radius: 7px 7px 0 0;
-  background: #e5d5b0;
-  padding: 0.5rem 0.4rem 0.45rem;
-  font-size: 1.05rem;
-  font-weight: 550;
-  line-height: 1.25;
-  color: #54432f;
-  transition: background-color 0.2s;
-}
-.lib-tabs button:hover {
-  background: #eee1c3;
-}
-.lib-tabs button[aria-selected='true'] {
-  margin-bottom: -1px;
-  border-color: #b59d72;
-  border-top: 3px solid var(--oxblood);
-  background: #f4ead3;
-  padding-bottom: calc(0.45rem + 1px);
-  color: #2b2119;
-}
-
-/* Dotted notebook paper with a red margin. */
-.lib-notebook {
-  border-radius: 2px 8px 8px 2px;
-  background:
-    linear-gradient(90deg, transparent 1.15rem, rgba(181, 71, 63, 0.55) 1.15rem calc(1.15rem + 1px), transparent 0),
-    radial-gradient(circle at 1px 1px, rgba(104, 86, 66, 0.26) 1px, transparent 1.2px) 0.5rem 0.5rem / 1.15rem 1.15rem,
-    var(--sheet);
-  padding: 1.1rem 1.1rem 1.2rem 2rem;
-  box-shadow:
-    0 0 0 1px rgba(120, 90, 45, 0.25),
-    0 2px 5px -1px rgba(50, 28, 10, 0.35);
-}
 .lib-date {
   font-family: var(--font-hand);
   font-size: 1.5rem;
@@ -818,20 +802,13 @@
   text-wrap: pretty;
 }
 
-/* A photograph tipped into the book, and one hung on the wall. */
+/* A photograph tipped into the book. */
 .lib-plate {
   border: 7px solid #fdf9ee;
   background: #fdf9ee;
   box-shadow:
     0 0 0 1px rgba(120, 90, 45, 0.3),
     0 3px 8px -2px rgba(50, 28, 10, 0.5);
-}
-.lib-framed {
-  border: 8px solid #4a2c1a;
-  border-color: #5e3a22 #4a2c1a #38200f;
-  background: #fdf9ee;
-  padding: 10px;
-  box-shadow: 0 8px 14px -6px rgba(50, 28, 10, 0.7);
 }
 
 /* The contact form, written on lined paper instead of typed into boxes. */
@@ -1019,6 +996,65 @@
 
 /* ------------------------------------------------------------------------------------------------ Over the open room */
 
+/* Top left, in every room: whose library it is, and the way to her résumé. */
+.lib-front {
+  position: absolute;
+  left: 1.5rem;
+  top: 1.25rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  pointer-events: none !important;
+}
+.lib-front > * {
+  pointer-events: auto;
+}
+.lib-front-links {
+  display: flex;
+  height: 2.75rem;
+  padding: 0.3rem;
+  transition: translate 0.7s var(--ease-out-expo);
+}
+.lib-front-links a {
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  padding: 0 0.85rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--lamplight);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.lib-front-links a:first-child {
+  background: linear-gradient(#ecd093, #c9a25c);
+  color: #2b1a0c;
+}
+.lib-front-links a:hover {
+  background: #f6ecd6;
+  color: #2b1a0c;
+}
+/* Before the sign is up they have the corner to themselves. */
+.lib-front[data-arrived='false'] .lib-front-links {
+  translate: 0 -3.25rem;
+}
+@media (max-width: 767px) {
+  .lib-front {
+    left: 1rem;
+    top: 1rem;
+  }
+  .lib-front .lib-sign {
+    display: none;
+  }
+  .lib-front[data-arrived='false'] .lib-front-links {
+    translate: none;
+  }
+  .lib-front-links a {
+    padding: 0 0.6rem;
+    font-size: 1.02rem;
+  }
+}
 .lib-sign {
   display: inline-flex;
   align-items: center;
@@ -1040,7 +1076,7 @@
   color: #e5cfa3;
 }
 /* Her name gives way where the bar is short of room. */
-@media (max-width: 639px), (min-width: 1200px) and (max-width: 1399px) {
+@media (min-width: 1200px) and (max-width: 1399px) {
   .lib-sign span {
     display: none;
   }
@@ -1097,8 +1133,8 @@
   .lib-icon-btn,
   .lib-ribbon,
   .lib-spine,
-  .lib-answers :is(button, span),
-  .lib-answers span::after,
+  .lib-answers :is(button, span, svg),
+  .lib-answers b::after,
   .lib-catalogue {
     transition: none !important;
   }
@@ -1278,10 +1314,6 @@
   font-style: italic;
   color: #e5cfa3;
 }
-.lib-papers :is(button, a):focus-visible {
-  outline: 2px solid #f4d899;
-  outline-offset: 2px;
-}
 @media (min-width: 1200px) {
   .lib-pill {
     display: flex;
@@ -1309,309 +1341,10 @@
   }
 }
 
-/* The last stop: papers to begin a letter on. */
-.lib-desk {
-  position: absolute;
-  right: 3vw;
-  top: 5.5rem;
-  width: min(40rem, 50vw);
-  pointer-events: none !important;
-}
-/* Everything on the papers is sized from the width of the spread, so it scales as one drawing. */
-.lib-papers {
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: 40 / 23;
-}
-.lib-papers li {
-  position: absolute;
-  font-size: 2.5cqw;
-  filter: drop-shadow(0 14px 16px rgba(15, 9, 4, 0.5));
-  animation: lib-land 0.8s var(--at, 0.25s) var(--ease-out-expo) both;
-}
-@keyframes lib-land {
-  from {
-    opacity: 0;
-    transform: translate(var(--from));
-    rotate: var(--spin);
-  }
-}
-.lib-papers li:is(:hover, :focus-within) {
-  z-index: 5;
-}
-.lib-papers button {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  pointer-events: auto;
-  text-align: left;
-  transition: transform 0.35s var(--ease-out-expo);
-}
-.lib-papers button:is(:hover, :focus-visible) {
-  transform: translateY(-0.6em) rotate(var(--level)) scale(1.04);
-}
-.lib-papers b {
-  font-weight: 600;
-  line-height: 1.1;
-}
-.lib-papers svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* A project: a drawing-office blueprint, with its title block. */
-[data-paper='blueprint'] {
-  --from: -20vw, -10vh;
-  --spin: -16deg;
-  --level: 3deg;
-  left: 0;
-  top: 2%;
-  width: 45.5%;
-  rotate: -3deg;
-}
-[data-paper='blueprint'] button {
-  padding: 0.9em 0.9em 0.8em;
-  background:
-    linear-gradient(rgba(214, 232, 245, 0.13) 1px, transparent 1px) 0 0 / 100% 1.1em,
-    linear-gradient(90deg, rgba(214, 232, 245, 0.13) 1px, transparent 1px) 0 0 / 1.1em 100%,
-    #27506f;
-  color: #e4f0f7;
-  box-shadow: inset 0 0 0 0.35em #27506f, inset 0 0 0 calc(0.35em + 1px) rgba(228, 240, 247, 0.6);
-}
-[data-paper='blueprint'] svg {
-  width: 100%;
-}
-.lib-title-block {
-  display: flex;
-  flex-direction: column;
-  align-self: flex-end;
-  gap: 0.25em;
-  border: 1px solid rgba(228, 240, 247, 0.6);
-  background: #27506f;
-  padding: 0.45em 0.7em;
-  font-family: var(--font-mono);
-  font-size: 0.8em;
-}
-.lib-title-block b {
-  font-size: 1.25em;
-  font-weight: 500;
-}
-
-/* An idea: torn from a spiral notebook, in pencil. */
-[data-paper='scrap'] {
-  --at: 0.4s;
-  --from: -14vw, 24vh;
-  --spin: 22deg;
-  --level: -4deg;
-  left: 9%;
-  top: 60%;
-  z-index: 2;
-  width: 33%;
-  rotate: 4deg;
-}
-[data-paper='scrap'] button {
-  padding: 1.2em 1.1em 1.3em;
-  background: repeating-linear-gradient(#fbf6e6 0 1.35em, #b9cbd3 1.35em calc(1.35em + 1px));
-  color: #3b3a3f;
-  font-family: var(--font-hand);
-  font-size: 1.15em;
-  clip-path: polygon(0 5%, 4% 0, 9% 5%, 14% 0, 19% 5%, 24% 0, 29% 5%, 34% 0, 39% 5%, 44% 0, 49% 5%, 54% 0, 59% 5%, 64% 0, 69% 5%, 74% 0, 79% 5%, 84% 0, 89% 5%, 94% 0, 100% 5%, 99% 96%, 88% 100%, 71% 96%, 52% 99%, 36% 95%, 17% 100%, 1% 96%);
-}
-[data-paper='scrap'] b {
-  font-size: 1.6em;
-  line-height: 0.9;
-}
-[data-paper='scrap'] svg {
-  width: 100%;
-  stroke-width: 1.8;
-}
-[data-paper='scrap'] button > span {
-  align-self: flex-end;
-  font-size: 1.15em;
-  line-height: 1;
-}
-
-/* A debate: the motion slip handed to both benches. */
-[data-paper='motion'] {
-  --at: 0.55s;
-  --from: 0, 40vh;
-  --spin: -20deg;
-  --level: -2deg;
-  left: 46%;
-  top: 27%;
-  z-index: 3;
-  width: 28.5%;
-  rotate: 2deg;
-}
-[data-paper='motion'] button {
-  border-top: 0.55em solid #8c2f39;
-  background: #f8efdf;
-  padding: 0.8em 1em 1em;
-  color: #2c2320;
-  font-family: var(--font-serif);
-}
-[data-paper='motion'] small {
-  color: #8c2f39;
-  font-size: 0.9em;
-  font-style: italic;
-}
-[data-paper='motion'] b {
-  margin-top: 0.15em;
-  font-size: 1.55em;
-}
-.lib-blank {
-  height: 1.7em;
-  border-bottom: 1px solid #2c2320;
-}
-.lib-sides {
-  display: flex;
-  gap: 1.4em;
-  margin: 1em 0 0.8em;
-}
-.lib-sides > span {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-}
-.lib-sides svg {
-  width: 1.3em;
-  overflow: visible;
-}
-.lib-sides .lib-tick {
-  stroke: #8c2f39;
-  stroke-width: 2.6;
-}
-[data-paper='motion'] em {
-  line-height: 1.2;
-}
-
-/* A book: the lending card from the pocket inside the cover. */
-[data-paper='loan'] {
-  --at: 0.35s;
-  --from: 22vw, -16vh;
-  --spin: 24deg;
-  --level: -5deg;
-  right: 0;
-  top: 0;
-  width: 23.5%;
-  rotate: 5deg;
-}
-[data-paper='loan'] button {
-  position: relative;
-  border-radius: 0.5em 0.5em 0.15em 0.15em;
-  background: #dfbf86;
-  padding: 0.8em 0.8em 0.9em;
-  color: #3a2a17;
-  font-family: var(--font-form);
-}
-[data-paper='loan'] b {
-  font-size: 1.2em;
-  text-align: center;
-}
-.lib-loan-rows {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  height: 8.2em;
-  margin: 0.6em 0 0.7em;
-  border-top: 2px solid #a5432f;
-  background:
-    linear-gradient(90deg, transparent calc(66.6% - 1px), #a5432f calc(66.6% - 1px) 66.6%, transparent 66.6%),
-    repeating-linear-gradient(transparent 0 calc(1.64em - 1px), rgba(58, 42, 23, 0.35) calc(1.64em - 1px) 1.64em);
-}
-.lib-loan-rows i {
-  padding: 0.25em 0.35em;
-  font-size: 0.8em;
-  font-style: normal;
-}
-.lib-stamp {
-  position: absolute;
-  left: 0.9em;
-  top: 5.6em;
-  border: 2px solid #35507a;
-  border-radius: 0.2em;
-  padding: 0.15em 0.45em;
-  color: #35507a;
-  font-family: var(--font-mono);
-  font-weight: 500;
-  rotate: -9deg;
-}
-.lib-loan-ask {
-  font-size: 0.95em;
-  line-height: 1.25;
-}
-/* Narrower than a laptop: two rows of two, with shorter papers and larger words. */
-@media (max-width: 1099px) {
-  .lib-papers {
-    aspect-ratio: 1 / 1.02;
-  }
-  .lib-papers li {
-    font-size: 4cqw;
-  }
-  [data-paper='blueprint'] {
-    width: 62%;
-  }
-  [data-paper='loan'] {
-    width: 37%;
-  }
-  [data-paper='scrap'] {
-    left: 2%;
-    top: 50%;
-    width: 48%;
-  }
-  [data-paper='motion'] {
-    left: 51%;
-    top: 48%;
-    width: 47%;
-  }
-  .lib-loan-rows {
-    height: 5em;
-    margin-bottom: 0.4em;
-  }
-  .lib-stamp {
-    top: 4.85em;
-  }
-  .lib-blank {
-    height: 1em;
-  }
-  .lib-sides {
-    margin: 0.7em 0 0.5em;
-  }
-}
-@media (max-width: 767px) {
-  .lib-desk {
-    z-index: 1;
-    left: 1rem;
-    right: 1rem;
-    top: 4.8rem;
-    width: auto;
-  }
-}
-
-/* Smaller words and papers where there is little height, clear of each other. */
-@media (max-width: 767px) {
-  .lib-papers {
-    width: min(100%, calc(100vh - 25.5rem));
-    margin-inline: auto;
-  }
-}
+/* Smaller words where there is little height. */
 @media (max-width: 767px) and (max-height: 740px) {
   .lib-headline {
     font-size: min(12.2vw, 9vh);
-  }
-  .lib-papers {
-    width: min(100%, calc(100vh - 28.5rem));
-  }
-}
-/* A short, wide window: the papers speak for themselves. */
-@media (max-width: 767px) and (max-height: 620px) {
-  .lib-papers {
-    width: min(100%, calc(100vh - 15.5rem));
-  }
-  .lib-root:has(.lib-desk) .lib-headline {
-    display: none;
   }
 }
 
@@ -1633,11 +1366,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lib-headline-word > span,
-  .lib-caption,
-  .lib-papers li {
+  .lib-caption {
     animation: none;
-  }
-  .lib-papers button {
-    transition: none;
   }
 }

@@ -1,8 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { bookPages } from '../../data/books'
 import { debates } from '../../data/debates'
-import { rabbitHoles } from '../../data/interests'
-import { labGroups } from '../../data/lab'
 import { profile } from '../../data/profile'
 import { miniProjects, projects, type Note, type Project } from '../../data/projects'
 import { skillGroups } from '../../data/skills'
@@ -15,7 +13,7 @@ import { LiveWorkstation } from './LiveWorkstation'
 
 // What each part of the library contains. Everything is read from src/data. Draft and sample markers from the data are shown, never hidden.
 
-export type ContentMode = { lite?: boolean; onOpenBook?: (slug: string) => void; book?: string | null; subject?: string }
+export type ContentMode = { lite?: boolean; onOpenBook?: (slug: string) => void; book?: string | null }
 import { Journey } from './Journey'
 import { Links } from './Links'
 
@@ -305,91 +303,6 @@ function Reading() {
 
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Its tab already names it; the text version has no tabs. */
-const Notebook = ({ title, lite, children }: { title: string; lite?: boolean; children: ReactNode }) => (lite ? <Section title={title}>{children}</Section> : <div>{children}</div>)
-
-function Research({ lite, onOpenBook }: ContentMode) {
-  const [tab, setTab] = useState<'log' | 'lab' | 'holes'>('log')
-  const tabs = [
-    { id: 'log', label: 'Learning log' },
-    { id: 'lab', label: 'Lab notes' },
-    { id: 'holes', label: 'Rabbit holes' },
-  ] as const
-  const show = (id: (typeof tabs)[number]['id']) => lite || tab === id
-  return (
-    <div>
-      {!lite && (
-        <div role="tablist" aria-label="Notebooks" className="lib-tabs">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
-      {show('log') && (
-        <Notebook title="Learning log" lite={lite}>
-          <Journey lite={lite} onOpenBook={onOpenBook} />
-        </Notebook>
-      )}
-      {show('lab') && (
-        <Notebook title="Lab notes" lite={lite}>
-          <div className="space-y-7">
-            {labGroups.map((g) => (
-              <div key={g.id}>
-                <h4 className="lib-title mb-2 text-[1.4rem]">{g.label}</h4>
-                {g.topics.map((t) => (
-                  <details key={t.name} className="lib-topic" open={lite}>
-                    <summary>
-                      {t.name}
-                      <small>{t.status.toLowerCase()}</small>
-                    </summary>
-                    <div>
-                      <p>{t.explanation}</p>
-                      {t.experiments?.map((x) => (
-                        <a key={x.url} className="lib-link mr-4 mt-1 inline-block" href={x.url} {...ext}>
-                          {x.label} ↗
-                        </a>
-                      ))}
-                    </div>
-                  </details>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Notebook>
-      )}
-      {show('holes') && (
-        <Notebook title="Rabbit holes" lite={lite}>
-          <ul className="space-y-3">
-            {rabbitHoles.map((r) => (
-              <li key={r.title} className="lib-notebook">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="lib-date">{r.date}</span>
-                  <span className="lib-tag">{r.category}</span>
-                  {(r.seeded || r.placeholder) && <Draft />}
-                </p>
-                <p className="lib-name mt-1">{r.title}</p>
-                <p className="mt-1">{r.description}</p>
-                {r.resource && (
-                  <a className="lib-link mt-1 inline-block" href={r.resource.url} {...ext}>
-                    {r.resource.label} ↗
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Notebook>
-      )}
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------------------------------------------------------
 
 function Lounge() {
@@ -484,8 +397,6 @@ function Achievements() {
               <p className="lib-note">{s.org}</p>
               <p className="mt-2">{s.summary}</p>
               {s.details && <p className="mt-2">{s.details}</p>}
-              {s.media?.type === 'image' && <img className="lib-framed mt-4 w-full" src={s.media.src} alt={s.media.alt} loading="lazy" />}
-              {s.media?.type === 'video' && <video className="lib-framed mt-4 w-full" src={s.media.src} poster={s.media.poster} controls preload="none" playsInline aria-label={s.media.alt} />}
             </li>
           ))}
         </ul>
@@ -494,11 +405,11 @@ function Achievements() {
   )
 }
 
-function Contact({ subject, lite }: ContentMode) {
+function Contact({ lite }: ContentMode) {
   return (
     <div>
       <p className="text-[1.3rem] leading-snug">
-        Pull up a chair. Write to me about a project, an idea, a debate or a book. I read everything that arrives here.
+        Pull up a chair. I read everything that arrives here.
       </p>
       <p className="mt-3">
         Or email{' '}
@@ -513,7 +424,7 @@ function Contact({ subject, lite }: ContentMode) {
         </div>
       )}
       <div className="lib-letter mt-6">
-        <ContactForm key={subject} subject={subject} />
+        <ContactForm />
       </div>
     </div>
   )
@@ -528,7 +439,7 @@ export function ZoneContent({ zone, mode = {} }: { zone: ZoneId; mode?: ContentM
     case 'reading':
       return <Reading />
     case 'research':
-      return <Research {...mode} />
+      return <Journey {...mode} />
     case 'computer':
       return <LiveWorkstation />
     case 'lounge':
@@ -547,7 +458,7 @@ export const INDEX_ITEMS: Record<ZoneId, string[]> = {
   reception: ['About Hridya', 'Links & résumé'],
   projects: [...projects.map((p) => p.title), 'More from the workbench'],
   reading: ['What I work with'],
-  research: ['Learning log', 'Lab notes', 'Rabbit holes'],
+  research: ['Month by month'],
   computer: ['Live GitHub activity', 'LeetCode progress'],
   lounge: bookPages.map((b) => b.title),
   chess: ['Debate corner'],

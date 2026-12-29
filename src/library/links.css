@@ -26,11 +26,6 @@
     inset 0 0 0 1px rgba(138, 102, 48, 0.35),
     0 2px 5px -2px rgba(40, 24, 10, 0.4);
 }
-/* At the writing desk it lies under the papers. */
-.lib-desk .lib-slip {
-  margin: 1.6rem auto 0;
-  rotate: -0.6deg;
-}
 /* All five on one line of a phone. */
 @media (max-width: 479px) {
   .lib-links {
@@ -44,10 +39,5 @@
   .lib-slip {
     width: 100%;
     padding-inline: 0.75rem;
-  }
-}
-@media (max-width: 767px) {
-  .lib-desk .lib-slip {
-    margin-top: 0.9rem;
   }
 }

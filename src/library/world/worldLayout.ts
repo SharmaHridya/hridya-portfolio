@@ -19,6 +19,12 @@ export const LAYOUT = raw as unknown as {
   screen: string
 }
 
+// Seen from beside its chair, with the whole desk in view.
+LAYOUT.zones.contact.stand = [-3.42, 0, 3.02]
+LAYOUT.zones.contact.look = [-3.86, 0.95, 4.7]
+// On a phone, one print squarely rather than the gap between two.
+if (window.innerWidth < 768) LAYOUT.zones.achievements.look[0] = LAYOUT.zones.achievements.stand[0] = -4.75
+
 export const v3 = (p: V3) => new THREE.Vector3(p[0], p[1], p[2])
 export const EYE = 1.6
 

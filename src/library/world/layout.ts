@@ -172,7 +172,7 @@ export const ZONES: Zone[] = [
   { id: 'reception', label: 'Reception', hint: 'Who I am', marker: 'reception_counter', view: { position: [8.6, 3.4, 8.6], target: [5.8, 1.0, 3.2] } },
   { id: 'projects', label: 'Project shelf', hint: 'Case studies', marker: 'bookshelf_browse', view: { position: [2.6, 2.6, -1.2], target: [2.6, 1.45, -6.6] } },
   { id: 'reading', label: 'Reading tables', hint: 'What I work with', marker: 'reading_seat_01', view: { position: [3.6, 4.2, 5.2], target: [0.6, 0.8, 0.3] } },
-  { id: 'research', label: 'Research notebooks', hint: 'Learning log', marker: 'research_stand', view: { position: [-4.6, 2.6, -2.4], target: [-6.9, 0.95, -6.3] } },
+  { id: 'research', label: 'Journey so\u00a0far', hint: 'Newest first', marker: 'research_stand', view: { position: [-4.6, 2.6, -2.4], target: [-6.9, 0.95, -6.3] } },
   { id: 'computer', label: 'Workstation', hint: 'Live GitHub & LeetCode', marker: 'research_stand', view: { position: [-6.0, 1.75, -4.2], target: [-6.35, 1.1, -6.6] } },
   { id: 'lounge', label: 'Reading lounge', hint: 'Books that stayed', marker: 'literary_browse', view: { position: [-2.8, 3.4, 2.6], target: [-7.0, 0.7, -0.4] } },
   { id: 'chess', label: 'Chess corner', hint: 'Debate corner', marker: 'chess_seat_02', view: { position: [-3.6, 2.6, 7.8], target: [-6.3, 0.7, 5.0] } },

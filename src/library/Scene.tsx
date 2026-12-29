@@ -22,10 +22,12 @@ import { LAYOUT } from './world/worldLayout'
 import { zoneById, type ZoneId } from './world/layout'
 import { CorkNotes } from './world/CorkNotes'
 import { DeskBook } from './world/DeskBook'
+import { DeskSet } from './world/DeskSet'
 import { ShelfBooks } from './world/ShelfBooks'
 import { Snowfall } from './world/Snowfall'
 import { WallPictures } from './world/WallPictures'
 import { World } from './world/World'
+import { WritingSet } from './world/WritingSet'
 
 // The canvas: the Blender-built library with baked lighting, the arrival sequence, then first-person exploring.
 
@@ -133,8 +135,10 @@ export default function Scene() {
         </group>
         <ShelfBooks />
         <CorkNotes />
+        <DeskSet />
         <DeskBook />
         <WallPictures />
+        <WritingSet />
         <DeskHridya />
         <Regulars />
         <Guests />

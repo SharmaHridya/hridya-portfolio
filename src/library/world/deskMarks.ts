@@ -4,12 +4,13 @@
 /** A page's corners in px: top left, top right, bottom right, bottom left. */
 export type Quad = [number, number, number, number, number, number, number, number]
 
-export const desk: { left: Quad; right: Quad; /** Beside her head, and just above it. */ beside: [number, number]; above: [number, number]; seen: number } = {
+export const desk: { left: Quad; right: Quad; /** Beside her head, and just above it. */ beside: [number, number]; above: [number, number]; seen: number; /** The answer being pointed at or tabbed to, or -1. */ line: number } = {
   left: [0, 0, 0, 0, 0, 0, 0, 0],
   right: [0, 0, 0, 0, 0, 0, 0, 0],
   beside: [0, 0],
   above: [0, 0],
   seen: 0,
+  line: -1,
 }
 
 /** The CSS transform that lays a w by h box exactly onto four points. */
