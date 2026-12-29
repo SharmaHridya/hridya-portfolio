@@ -1,6 +1,5 @@
 import { type ReactNode } from 'react'
 import { bookPages } from '../../data/books'
-import { debates } from '../../data/debates'
 import { profile } from '../../data/profile'
 import { miniProjects, projects, type Note, type Project } from '../../data/projects'
 import { skillGroups } from '../../data/skills'
@@ -14,6 +13,7 @@ import { LiveWorkstation } from './LiveWorkstation'
 // What each part of the library contains. Everything is read from src/data. Draft and sample markers from the data are shown, never hidden.
 
 export type ContentMode = { lite?: boolean; onOpenBook?: (slug: string) => void; book?: string | null }
+import { Debates } from './Debates'
 import { Journey } from './Journey'
 import { Links } from './Links'
 
@@ -334,42 +334,6 @@ function Lounge() {
   )
 }
 
-function Chess() {
-  return (
-    <div>
-      <p className="lib-note">Questions worth arguing both sides of. Entries marked sample are prompts, not my settled views.</p>
-      <ul className="lib-debates mt-6">
-        {debates.map((d) => (
-          <li key={d.id}>
-            <p className="lib-title text-[1.5rem]">{d.question}</p>
-            {d.sample && <p className="lib-tag lib-tag-draft mt-2">Sample</p>}
-            <p className="mt-2 italic">{d.position}</p>
-            <div className="lib-benches">
-              <div>
-                <p className="lib-name">For</p>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-[1.04rem] leading-[1.4] marker:text-accent">
-                  {d.supporting.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="lib-name">Against</p>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-[1.04rem] leading-[1.4] marker:text-accent">
-                  {d.counter.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            <p className="lib-note mt-4">Further: {d.further.join(' · ')}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 function Achievements() {
   const turning = byDate(milestones.filter((m) => m.highlight || /hackathon/i.test(m.title)))
   return (
@@ -445,7 +409,7 @@ export function ZoneContent({ zone, mode = {} }: { zone: ZoneId; mode?: ContentM
     case 'lounge':
       return <Lounge />
     case 'chess':
-      return <Chess />
+      return <Debates lite={mode.lite} />
     case 'achievements':
       return <Achievements />
     case 'contact':

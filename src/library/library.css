@@ -768,30 +768,6 @@
   color: var(--oxblood);
 }
 
-/* A motion before the house: two benches with the floor between them. */
-.lib-debates > li {
-  border-top: 4px solid var(--oxblood);
-  padding: 0.9rem 0 2.2rem;
-}
-.lib-benches {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-@media (min-width: 480px) {
-  .lib-benches {
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-  }
-  .lib-benches > :first-child {
-    padding-right: 1.2rem;
-  }
-  .lib-benches > :last-child {
-    border-left: 1px solid #b59d72;
-    padding-left: 1.2rem;
-  }
-}
-
 .lib-quote {
   font-family: var(--font-title);
   font-size: 1.4rem;

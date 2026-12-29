@@ -52,7 +52,7 @@ All content lives in `src/data/`. Components never need to change to update text
 | `projects.ts` | The five featured projects, their case studies, and "More from the workbench" |
 | `skills.ts` | The toolkit (`using` vs `learning`) |
 | `lab.ts` | Curiosity Lab topics, status labels, related experiments |
-| `debates.ts` | Debate questions. Each is marked `sample: true` until you write your own take |
+| `debates.ts` | Debate questions with two short lines a side. Add `mine` to show your own take |
 | `speaking.ts` | Speaking, MUN, debate and consulting cards. Fill `details`, `when` and `media` |
 | `interests.ts` | Personality cards and the rabbit-hole scrapbook |
 | `timeline.ts` | Journey milestones |
