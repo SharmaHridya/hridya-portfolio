@@ -1,4 +1,4 @@
-/* The Living Library: overlays drawn over the 3D room. What speaks or guides (Hridya, the tour's controls) is walnut
+/* The library: overlays drawn over the 3D room. What speaks or guides (Hridya, the tour's controls) is walnut
    furniture; what names a thing is a paper label in a brass holder; what is read is paper. */
 @import './type.css';
 
@@ -1037,6 +1037,12 @@
   .lib-front-links a {
     padding: 0 0.6rem;
     font-size: 1.02rem;
+  }
+}
+@media (max-width: 379px) {
+  .lib-front-links a {
+    padding: 0 0.4rem;
+    font-size: 0.96rem;
   }
 }
 .lib-sign {

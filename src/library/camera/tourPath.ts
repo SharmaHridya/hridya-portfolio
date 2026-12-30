@@ -2,7 +2,8 @@ import gsap from 'gsap'
 import * as THREE from 'three'
 import { prefersReducedMotion } from '../store'
 import { STOPS } from '../tour'
-import { EYE, LAYOUT, v3, walkable } from '../world/worldLayout'
+import { route } from '../world/paths'
+import { EYE, LAYOUT, v3 } from '../world/worldLayout'
 import { camLock } from './lock'
 
 // Camera poses for the tour, and the one way the camera glides between any two places in the room.
@@ -11,26 +12,10 @@ export const INSIDE = v3(LAYOUT.markers.entry_spawn.pos).setY(EYE)
 export const ROOM_LOOK = new THREE.Vector3(-0.6, 1.35, 0.2)
 
 const UP = new THREE.Vector3(0, 1, 0)
-const ALCOVE = -4.3 // beyond this z is the study alcove, entered through the gap between the bookcases
 
-/** The nearest spot to (x, z) a visitor can stand on, so they can always walk away afterwards. */
-export function standable(x: number, z: number) {
-  if (walkable(x, z)) return new THREE.Vector3(x, EYE, z)
-  for (let r = 0.1; r < 2; r += 0.1)
-    for (let a = 0; a < 16; a++) {
-      const nx = x + Math.cos((a * Math.PI) / 8) * r
-      const nz = z + Math.sin((a * Math.PI) / 8) * r
-      if (walkable(nx, nz)) return new THREE.Vector3(nx, EYE, nz)
-    }
-  return new THREE.Vector3(x, EYE, z)
-}
+const pathBetween = (from: THREE.Vector3, to: THREE.Vector3) => new THREE.CatmullRomCurve3(route(from, to), false, 'centripetal')
 
-export function pathBetween(from: THREE.Vector3, to: THREE.Vector3) {
-  const crossing = from.z < ALCOVE !== to.z < ALCOVE
-  return new THREE.CatmullRomCurve3(crossing ? [from.clone(), new THREE.Vector3(0, EYE, ALCOVE + 0.2), to.clone()] : [from.clone(), to.clone()], false, 'centripetal')
-}
-
-const facing = (pos: THREE.Vector3, look: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP))
+export const facing = (pos: THREE.Vector3, look: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP))
 
 export type Pose = { pos: THREE.Vector3; quat: THREE.Quaternion }
 
@@ -69,7 +54,7 @@ export function glide(camera: THREE.Camera, to: Pose, done?: () => void) {
   camLock.busy = true
   const tween = gsap.to(p, {
     t: 1,
-    duration: prefersReducedMotion() ? 0.01 : THREE.MathUtils.clamp(0.7 + path.getLength() * 0.08, 0.8, 1.4),
+    duration: prefersReducedMotion() ? 0.01 : THREE.MathUtils.clamp(0.7 + path.getLength() * 0.1, 0.8, 1.9),
     ease: 'power3.inOut',
     onUpdate: () => {
       camLock.busy = true

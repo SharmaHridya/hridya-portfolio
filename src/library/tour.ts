@@ -15,15 +15,15 @@ export type Stop = {
 }
 
 export const STOPS: Stop[] = [
-  { id: 'enter', label: 'Entrance', title: 'Come in.', caption: 'Keep scrolling and the library will show you round.' },
-  { id: 'reception', label: 'About', title: 'I’m Hridya.', caption: `Instrumentation and Control at ${profile.college}. Software, machine learning and a good argument.`, action: 'Say hello' },
-  { id: 'projects', label: 'Projects', title: 'Take one down.', caption: 'Five case studies on the shelf. Pick any book.', action: 'See all five' },
-  { id: 'research', label: 'Journey', title: 'So far.', caption: 'What I’ve been up to, a month at a time.', action: 'See the journey' },
-  { id: 'computer', label: 'Live', title: 'Right now.', caption: 'My GitHub and LeetCode, live from this desk.', action: 'Wake the screen' },
-  { id: 'lounge', label: 'Books', title: 'Lines that stayed.', caption: 'One sentence from each book I couldn’t put down.', action: 'Sit and read' },
-  { id: 'chess', label: 'Debates', title: 'Both sides.', caption: 'Questions worth arguing from either chair.', action: 'Pick a side' },
-  { id: 'achievements', label: 'Wall', title: 'On the wall.', caption: 'Debates, Model UN and the turning points.', action: 'Look closer' },
-  { id: 'contact', label: 'Contact', title: 'Let’s talk.', caption: 'A project, an idea, a good argument. I read every letter.', action: 'Write to me' },
+  { id: 'enter', label: 'Entrance', title: 'Welcome', caption: 'Keep scrolling to look around.' },
+  { id: 'reception', label: 'About', title: 'I’m Hridya', caption: `Instrumentation & Control Engineering, ${profile.college}`, action: 'Say hello' },
+  { id: 'projects', label: 'Projects', title: 'Projects', caption: 'Five case studies. Pick a book to open it.', action: 'See all five' },
+  { id: 'research', label: 'Journey', title: 'My journey', caption: 'What I’ve done, month by month.', action: 'See the journey' },
+  { id: 'computer', label: 'Live', title: 'Live stats', caption: 'My GitHub and LeetCode, up to date.', action: 'Open the screen' },
+  { id: 'lounge', label: 'Books', title: 'Books', caption: 'A line from each of my favourites.', action: 'See the books' },
+  { id: 'chess', label: 'Debates', title: 'Debates', caption: 'Questions argued from both sides.', action: 'Pick a side' },
+  { id: 'achievements', label: 'Wall', title: 'Achievements', caption: 'Debates, Model UN and milestones.', action: 'Look closer' },
+  { id: 'contact', label: 'Contact', title: 'Contact', caption: 'Send me a message.', action: 'Write to me' },
 ]
 
 export const stopOf = (id: Stop['id']) => STOPS.findIndex((s) => s.id === id)

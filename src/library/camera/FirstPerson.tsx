@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { useLibrary } from '../store'
 import { EYE, walkable } from '../world/worldLayout'
 import { camLock } from './lock'
-import { standable } from './tourPath'
+import { standable } from '../world/paths'
 
 // Inside the reading room: drag to look around, WASD / arrow keys or the touch joystick to walk. Movement is eased and stays on the
 // walkable floor, sliding along furniture rather than stopping dead. Click-to-walk arrives in stage 2.

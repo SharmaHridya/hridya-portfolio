@@ -12,6 +12,8 @@ export const deskThings = {
   origin: new THREE.Vector3(4.5, 1.05, 2.7),
   saucer: new THREE.Vector3(-0.355, 0, -0.35),
   cupRest: new THREE.Vector3(-0.355, 0.0055, -0.35),
+  /** Standing on its saucer, its handle is towards her, in line with her arm. */
+  cupTurn: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.39),
   cup: null as THREE.Object3D | null,
   held: false,
 }
@@ -31,7 +33,9 @@ type Arm = {
   thumb?: number
   elbow?: V3
 }
-export type Pose = { R?: Arm; L?: Arm; nod?: number; turn?: number; tilt?: number; lean?: number; /** How much she looks at the visitor, 0 to 1. */ eyes?: number; /** Her grip on the cup. */ cup?: number }
+export type Pose = { R?: Arm; L?: Arm; nod?: number; turn?: number; tilt?: number; lean?: number; /** How much she looks at the visitor, 0 to 1. */ eyes?: number; sip?: Sip }
+/** Her tea: how far her hand has gone to the cup, closed on its handle, lifted it to her face and tipped it, all 0 to 1. */
+type Sip = { w: number; grip: number; up: number; drink: number; held: boolean }
 
 const clamp = THREE.MathUtils.clamp
 const ease = (x: number) => x * x * (3 - 2 * x)
@@ -42,7 +46,11 @@ const mix = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (
 export type Gesture = { seconds: number; pose: (t: number) => Pose }
 
 const CUP = deskThings.origin.clone().add(deskThings.cupRest)
-const GRIP: { tip: V3; fingers: V3; palm: V3 } = { tip: [CUP.x - 0.031, CUP.y + 0.033, CUP.z + 0.041], fingers: [0.3, 0.1, 0.95], palm: [0.95, 0, -0.3] }
+/** The middle of the cup's handle, and the near edge of its rim, from the middle of its foot (world/DeskSet.tsx). */
+export const HANDLE = new THREE.Vector3(0, 0.031, -0.047)
+const RIM = new THREE.Vector3(0, 0.053, -0.035)
+/** Her lower lip, from her head's own bone. */
+const LIP = new THREE.Vector3(0.003, 0.008, 0.108)
 
 export const GESTURES = {
   /** This is the book, those are the pages: help yourself. */
@@ -77,13 +85,8 @@ export const GESTURES = {
       const w = over(t, 0, 0.9, 5.3, 6.4)
       const up = over(t, 1.2, 2.4, 3.9, 5)
       const drink = over(t, 2.4, 2.9, 3.4, 3.9)
-      const at = mix(GRIP.tip, [4.489, 1.292 + drink * 0.014, 2.29], up)
-      at[1] += Math.sin(up * Math.PI) * 0.02
-      const fingers = mix(GRIP.fingers, [0.62, 0.1 - drink * 0.3, 0.7], up)
-      const palm = mix(GRIP.palm, [0.72, 0, -0.68], up)
-      palm[1] -= drink * 0.25
       const look = over(t, 0.1, 0.7, 1.1, 1.8)
-      return { R: { w, tip: at, long: 0.1, fingers, palm, curl: 0.55, thumb: 0.5, elbow: [-0.8, -0.8, 0.1] }, lean: 0.16 * w * (1 - up), nod: 0.16 * look + 0.06 * up - 0.16 * drink, turn: -0.22 * look, eyes: 1 - 0.7 * look - 0.5 * drink, cup: t > 1.05 && t < 5.15 ? 1 : 0 }
+      return { sip: { w, up, drink, grip: over(t, 0.7, 1.1, 5.1, 5.6), held: t > 1.05 && t < 5.1 }, lean: 0.16 * w * (1 - up), nod: 0.16 * look + 0.06 * up - 0.16 * drink, turn: -0.22 * look, eyes: 1 - 0.7 * look - 0.5 * drink }
     },
   },
   /** Listening, chin on her knuckles. */
@@ -124,6 +127,10 @@ export function pointAt(line: THREE.Vector3, w: number): Pose {
   return { [s < 0 ? 'R' : 'L']: arm, lean: 0.15 * w, nod: 0.1 * w, turn: s * 0.12 * w, eyes: 1 - 0.45 * w }
 }
 
+/** Where the handle lies on that finger, from its middle joint. */
+const PAD = new THREE.Vector3(0.009, 0.011, -0.002)
+/** How far her first finger bends round the cup's handle. */
+const INDEX = 0.75
 const FINGERS = ['f0', 'f1', 'f2', 'f3', 'f4'] as const
 
 /** Her skeleton, and the working out. */
@@ -207,11 +214,41 @@ export function createRig(scene: THREE.Object3D) {
     a.hand.updateWorldMatrix(false, true)
   }
 
-  const grip = { on: false, hold: new THREE.Matrix4() }
+  const Y = new THREE.Vector3(0, 1, 0)
   const cupAt = new THREE.Vector3()
   const cupTurn = new THREE.Quaternion()
-  const settled = new THREE.Vector3()
-  const size = new THREE.Vector3()
+  const [slip, lip, pinch, v] = Array.from({ length: 4 }, () => new THREE.Vector3())
+  const [facing, tip, spin] = Array.from({ length: 3 }, () => new THREE.Quaternion())
+  const right = arms[1]
+  const [first, second] = right.fingers.filter((f) => f.finger === 0).map((f) => f.bone)
+  let holding = false
+
+  /** Her right hand to the cup's handle, and with it to her lips: her first finger goes through it, her thumb rests on top. */
+  function sip({ w, grip, up, drink }: Sip) {
+    // Where the cup should be: on its saucer, then before her face, then with its rim at her lip.
+    head.updateWorldMatrix(true, false)
+    lip.copy(LIP).applyMatrix4(head.matrixWorld)
+    v.set(0, 0, 1).transformDirection(head.matrixWorld)
+    facing.setFromAxisAngle(Y, Math.atan2(v.x, v.z))
+    tip.setFromAxisAngle(X, -0.5 * drink).premultiply(facing)
+    lip.sub(v.copy(RIM).applyQuaternion(tip)).add(v.set(0, -0.03, 0.05).multiplyScalar(1 - drink).applyQuaternion(facing))
+    cupAt.copy(CUP).lerp(lip, up)
+    cupAt.y += Math.sin(up * Math.PI) * 0.02
+    const fingers = mix([-0.35, -0.4, 0.85], [0.78, 0.5 + drink * 0.1, 0.32], up)
+    const palm = mix([0.92, 0, 0.38], [0.38, 0.05, -0.92], up)
+    // Its handle turns with her hand.
+    cupTurn.setFromAxisAngle(Y, Math.atan2(fingers[0], fingers[2])).premultiply(facing.invert()).premultiply(tip)
+    // Back from the handle to her wrist.
+    y.set(...fingers).normalize()
+    z.set(...palm).negate()
+    z.addScaledVector(y, -z.dot(y)).normalize()
+    x.crossVectors(y, z)
+    want.setFromRotationMatrix(m.makeBasis(x, y, z))
+    pinch.copy(second.position).applyQuaternion(q.copy(rest.get(first.name)!).multiply(q2.setFromAxisAngle(X, -INDEX))).add(first.position).add(PAD)
+    v.copy(HANDLE).applyQuaternion(cupTurn).add(cupAt).sub(d.copy(pinch).applyQuaternion(want))
+    const curl = 0.35 + grip * 0.95
+    reach(right, { w, tip: v.toArray() as V3, long: 0, fingers, palm, curl, index: 0.2 + grip * (INDEX - 0.2), thumb: 0.1 + grip * 0.5, elbow: mix([-0.6, -0.1, -0.8], [-0.7, -1, 0.1], up) })
+  }
 
   return {
     moved,
@@ -226,28 +263,28 @@ export function createRig(scene: THREE.Object3D) {
         const arm = pose[a.side]
         if (arm) reach(a, arm)
       }
+      if (pose.sip) sip(pose.sip)
     },
     /** The cup goes where her hand goes for as long as she has hold of it, and back to its saucer after. */
-    carry(holding: boolean, dt: number) {
+    carry(held: boolean, dt: number) {
       const cup = deskThings.cup
       if (!cup?.parent) return
-      const hand = arms[1].hand
-      hand.updateWorldMatrix(true, false)
-      cup.updateWorldMatrix(true, false)
-      if (holding && !grip.on) grip.hold.copy(hand.matrixWorld).invert().multiply(cup.matrixWorld)
-      grip.on = deskThings.held = holding
-      if (holding) {
-        // Settling into her palm, however far off it was when her fingers closed.
-        const e = grip.hold.elements
-        settled.set(-0.03 * e[4], 0.07 - 0.03 * e[5], -0.042 - 0.03 * e[6])
-        cupAt.setFromMatrixPosition(grip.hold).lerp(settled, 1 - Math.exp(-7 * dt))
-        grip.hold.setPosition(cupAt)
-        m.copy(cup.parent.matrixWorld).invert().multiply(hand.matrixWorld).multiply(grip.hold).decompose(cup.position, cup.quaternion, size)
-        return
+      cup.parent.updateWorldMatrix(true, false)
+      if (held) {
+        // Hung from her finger, wherever that has got to; anything it was off by when she took it is made up at once.
+        right.hand.updateWorldMatrix(true, false)
+        v.copy(pinch).applyMatrix4(right.hand.matrixWorld).sub(d.copy(HANDLE).applyQuaternion(cupTurn))
+        cup.parent.worldToLocal(v)
+        if (!holding) slip.subVectors(cup.position, v)
+        slip.multiplyScalar(Math.exp(-9 * dt))
+        cup.position.addVectors(v, slip)
+        cup.quaternion.slerp(spin.copy(cup.parent.getWorldQuaternion(q).invert()).multiply(cupTurn), 1 - Math.exp(-20 * dt))
+      } else {
+        const k = 1 - Math.exp(-14 * dt)
+        cup.position.lerp(deskThings.cupRest, k)
+        cup.quaternion.slerp(deskThings.cupTurn, k)
       }
-      const k = 1 - Math.exp(-14 * dt)
-      cup.position.lerp(cupAt.copy(deskThings.cupRest), k)
-      cup.quaternion.slerp(cupTurn.identity(), k)
+      holding = deskThings.held = held
     },
   }
 }

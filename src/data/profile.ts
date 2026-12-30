@@ -2,6 +2,8 @@
 
 export const profile = {
   name: 'Hridya Sharma',
+  /** What the library is called: over its door, in its books and on the page. */
+  library: 'Hridya’s Library',
   initials: 'hs',
   college: 'NIT Jalandhar',
   collegeFull: 'Dr. B. R. Ambedkar National Institute of Technology, Jalandhar',

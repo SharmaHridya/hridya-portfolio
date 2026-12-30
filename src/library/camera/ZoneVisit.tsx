@@ -21,9 +21,12 @@ export function ZoneVisit() {
     const s = useLibrary.getState()
     // Already being shown around: don't also start the welcome over the open panel.
     if (s.greeting === 'approaching' || (zone === 'reception' && s.greeting === 'pending')) s.setGreeting('done')
-    // The tour picks up from this shelf.
-    tourScroll.at = tourScroll.to = stopOf(zone)
-    s.setStop(stopOf(zone))
+    // The tour picks up from this shelf. (Not every shelf is on it: from the reading table it goes on where it was.)
+    const stop = stopOf(zone)
+    if (stop >= 0) {
+      tourScroll.at = tourScroll.to = stop
+      s.setStop(stop)
+    }
 
     const { camera, size } = get()
     return glide(camera, shelfView(zone, size, panel))

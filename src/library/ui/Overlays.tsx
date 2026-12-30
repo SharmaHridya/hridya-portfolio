@@ -1,6 +1,7 @@
 import { BookOpen, Footprints, Keyboard, LayoutList, Signpost, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { projects } from '../../data/projects'
+import { profile } from '../../data/profile'
 import { prefersReducedMotion, useLibrary } from '../store'
 import { ZONES, zoneById, type ZoneId } from '../world/layout'
 import { INDEX_ITEMS, ZoneContent } from './content'
@@ -31,7 +32,7 @@ export function IntroCard() {
       <h2 id="lib-intro-title" className="lib-title text-[2.4rem]">
         Hey, I’m Hridya!
       </h2>
-      <p className="mt-3 text-[1.2rem] leading-normal">I’ve made a little world out of the things I love. Come in and say hello, or feel free to look around.</p>
+      <p className="mt-3 text-[1.2rem] leading-normal">This is my portfolio, built as a library you can walk through.</p>
       <div className="mt-6 flex flex-wrap gap-2.5">
         <button ref={primary} type="button" className="lib-btn lib-btn-primary" onClick={start} tabIndex={show ? 0 : -1}>
           Explore the Library
@@ -66,8 +67,8 @@ export function Hud() {
         {/* The opening spells the name out itself. */}
         <p data-show={arrived} className="lib-fade lib-walnut lib-sign">
           <BookOpen className="size-4" aria-hidden />
-          <b>The Living Library</b>
-          <span>Hridya Sharma</span>
+          <b>{profile.name}</b>
+          <span>Portfolio</span>
         </p>
         <FrontLinks />
       </div>

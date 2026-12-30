@@ -174,7 +174,7 @@ export const ZONES: Zone[] = [
   { id: 'reading', label: 'Reading tables', hint: 'What I work with', marker: 'reading_seat_01', view: { position: [3.6, 4.2, 5.2], target: [0.6, 0.8, 0.3] } },
   { id: 'research', label: 'Journey so\u00a0far', hint: 'Newest first', marker: 'research_stand', view: { position: [-4.6, 2.6, -2.4], target: [-6.9, 0.95, -6.3] } },
   { id: 'computer', label: 'Workstation', hint: 'Live GitHub & LeetCode', marker: 'research_stand', view: { position: [-6.0, 1.75, -4.2], target: [-6.35, 1.1, -6.6] } },
-  { id: 'lounge', label: 'Reading lounge', hint: 'Books that stayed', marker: 'literary_browse', view: { position: [-2.8, 3.4, 2.6], target: [-7.0, 0.7, -0.4] } },
+  { id: 'lounge', label: 'Reading lounge', hint: 'Favourite books', marker: 'literary_browse', view: { position: [-2.8, 3.4, 2.6], target: [-7.0, 0.7, -0.4] } },
   { id: 'chess', label: 'Chess corner', hint: 'Debate corner', marker: 'chess_seat_02', view: { position: [-3.6, 2.6, 7.8], target: [-6.3, 0.7, 5.0] } },
   { id: 'achievements', label: 'Achievement wall', hint: 'Speaking & milestones', marker: 'achievement_view', view: { position: [-3.1, 2.3, -2.0], target: [-3.1, 1.9, -7.0] } },
   { id: 'contact', label: 'Writing desk', hint: 'Get in touch', marker: 'contact_stand', view: { position: [4.8, 2.6, -0.2], target: [8.0, 0.9, -2.4] } },

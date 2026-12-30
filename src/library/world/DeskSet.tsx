@@ -118,7 +118,7 @@ function cupShape() {
   return mergeGeometries([
     part(turned([[0, 0.002], [0.017, 0.002], [0.018, 0], [0.02, 0.003], [0.032, 0.022], [0.0365, 0.05], [0.0372, 0.055], [0.0355, 0.054], [0.031, 0.025], [0.018, 0.006], [0, 0.005]]), G, [0, 0, 0]),
     part(turned([[0.0366, 0.0465], [0.0376, 0.0556], [0.0352, 0.055]]), '#cf9a4a', [0, 0, 0]),
-    part(new THREE.TorusGeometry(0.0145, 0.0028, 8, 20, Math.PI * 1.15), G, [0.028, 0.031, -0.021], [0, 0.65, -Math.PI * 0.57]),
+    part(new THREE.TorusGeometry(0.0145, 0.0027, 8, 24, Math.PI * 1.3), G, [0, 0.031, -0.044], [0, Math.PI / 2, -Math.PI * 0.65]),
     part(new THREE.CircleGeometry(0.0335, 28), '#8a4a1e', [0, 0.0455, 0], [-Math.PI / 2, 0, 0]),
   ])
 }
@@ -239,7 +239,7 @@ function printPages(g: Ctx, w: number, h: number) {
     g.textAlign = 'center'
     g.fillStyle = '#9a3d2e'
     g.font = `600 50px ${TITLE}`
-    g.fillText(side ? 'Library' : 'The Living', (x0 + x1) / 2, 116)
+    g.fillText(side ? 'Library' : 'Hridya’s', (x0 + x1) / 2, 116)
     g.restore()
   }
 }
@@ -489,7 +489,7 @@ export function DeskSet() {
           <planeGeometry args={[0.125, 0.08]} />
         </mesh>
       ))}
-      <mesh ref={cup} geometry={teacup} material={m.shiny} position={deskThings.cupRest} raycast={nothing} />
+      <mesh ref={cup} geometry={teacup} material={m.shiny} position={deskThings.cupRest} quaternion={deskThings.cupTurn} raycast={nothing} />
       {near && !still && <Steam over={cup} />}
       <group position={bookSpot(scale)} rotation={[TILT, BOOK_TURN, 0, 'YXZ']} scale={scale}>
         <mesh geometry={book.paper} material={m.paper} raycast={nothing} />

@@ -1,4 +1,4 @@
-# Hridya Sharma · The Living Library
+# Hridya Sharma · Portfolio
 
 A portfolio you can walk into: a small 3D library holding project case studies, learning notes, live GitHub and LeetCode activity, a debate corner and a wall of milestones.
 
@@ -41,6 +41,8 @@ The library is the home page: a name is written on misted glass, the mist clears
 | Lounger | `public/models/characters/lounger.glb` | Has tea on the sofa (`characters/Npc.tsx`) |
 
 The models are compressed with meshopt. Compress new exports the same way before adding them.
+
+Phones load the `-phone.glb` copies and `lm-phone/` instead: the same shapes with pictures at most 512 px (lightmaps at half size). Remake a copy whenever its original changes.
 
 ## Editing content
 

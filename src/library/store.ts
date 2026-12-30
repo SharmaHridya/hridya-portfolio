@@ -148,7 +148,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   stop: 0,
   rejoin: false,
   jump: 0,
-  setStop: (stop) => set({ stop }),
+  setStop: (stop) => stop >= 0 && set({ stop }),
   goToStop: (stop) => set({ touring: true, stop, jump: get().jump + 1, zone: null, book: null, indexOpen: false, greeting: get().greeting === 'pending' ? 'pending' : 'done' }),
   leaveTour: () => get().touring && set({ touring: false }),
   sayHello: () => {
@@ -202,7 +202,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   setGreeting: (greeting) => set({ greeting }),
   chooseGreeting: (choice) => {
     if (get().greeting !== 'talking') return
-    set({ greeting: 'done', touring: get().rejoin, stop: Math.max(0, choice ? stopOf(choice.zone) : get().stop), greetChoice: choice, greetReply: choice ? { text: choice.line, nonce: ++nonce } : null })
+    set({ greeting: 'done', touring: get().rejoin, stop: choice && stopOf(choice.zone) >= 0 ? stopOf(choice.zone) : get().stop, greetChoice: choice, greetReply: choice ? { text: choice.line, nonce: ++nonce } : null })
     if (choice) get().openZone(choice.zone, { section: choice.section })
     else set({ camera: { kind: 'follow', nonce: ++nonce } })
   },

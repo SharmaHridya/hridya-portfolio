@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Project } from '../../data/projects'
 import { workNotes } from '../../data/workNotes'
 import { PLATES } from './caseShelf'
+import { profile } from '../../data/profile'
 import { fontsReady, SERIF } from './primitives'
 
 // What is printed on the case books: the cloth spine, the cover, and the two pages it opens at.
@@ -200,7 +201,7 @@ export const leftPage =
     g.textAlign = 'left'
     g.fillStyle = SOFT
     g.font = `italic 500 ${w * 0.036}px ${SERIF}`
-    g.fillText('The Living Library', m, h * 0.075)
+    g.fillText(profile.library, m, h * 0.075)
     g.textAlign = 'right'
     g.fillText(p.index, w - m, h * 0.075)
     g.textAlign = 'left'

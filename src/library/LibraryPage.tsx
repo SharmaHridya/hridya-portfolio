@@ -1,11 +1,13 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { preload } from 'react-dom'
+import { profile } from '../data/profile'
 import { projects } from '../data/projects'
 import './library.css'
 import './arrival.css'
 import './books.css'
 import './links.css'
 import './journey.css'
+import { SMALL } from './small'
 import { prefersReducedMotion, useLibrary } from './store'
 import { ZONES } from './world/layout'
 import { Arrival } from './ui/Arrival'
@@ -13,10 +15,11 @@ import { BookGuide } from './ui/BookGuide'
 import { ZoneContent } from './ui/content'
 import { Dialogue, DialogueReply } from './ui/Dialogue'
 import { Links } from './ui/Links'
+import { Mishap } from './ui/Mishap'
 import { HelpCard, Hud, IntroCard, isCoarse, Joystick, QuickIndex, Tooltip, ZonePanel } from './ui/Overlays'
 import { TourNav, TourOverlay, WanderHint } from './ui/TourOverlay'
 
-// The Living Library, the site's home page. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
+// The library, the site's home page. Three.js and the navmesh only load when WebGL is available and the visitor hasn't
 // asked for the text version (?lite); everyone else gets the same content as a plain, fast page.
 
 const Scene = lazy(() => import('./Scene'))
@@ -33,7 +36,7 @@ function hasWebGL() {
 export default function LibraryPage() {
   const [lite] = useState(() => new URLSearchParams(location.search).has('lite') || !hasWebGL())
   useEffect(() => {
-    document.title = 'Hridya Sharma · The Living Library'
+    document.title = `${profile.name} · Portfolio`
   }, [])
   if (new URLSearchParams(location.search).has('preview'))
     return (
@@ -41,14 +44,20 @@ export default function LibraryPage() {
         <WorldPreview />
       </Suspense>
     )
-  return lite ? <LiteLibrary /> : <World />
+  return lite ? (
+    <LiteLibrary />
+  ) : (
+    <Mishap>
+      <World />
+    </Mishap>
+  )
 }
 
 const WorldPreview = lazy(() => import('./WorldPreview'))
 
 function World() {
   // Fetch the building alongside the 3D code instead of after it.
-  preload('/models/library/world.glb', { as: 'fetch', crossOrigin: 'anonymous' })
+  preload(SMALL ? '/models/library/world-phone.glb' : '/models/library/world.glb', { as: 'fetch', crossOrigin: 'anonymous' })
   useEffect(() => {
     const html = document.documentElement
     const prev = html.style.overflow
@@ -92,7 +101,7 @@ function World() {
 
   return (
     <div className="lib-root" data-reduced-motion={prefersReducedMotion()}>
-      <h1 className="sr-only">Hridya Sharma · The Living Library</h1>
+      <h1 className="sr-only">Hridya Sharma · Portfolio</h1>
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
@@ -124,9 +133,9 @@ function LiteLibrary() {
   return (
     <div className="lib-paper min-h-screen">
       <div className="mx-auto max-w-3xl px-5 py-12 sm:py-16">
-        <p className="lib-kicker">The Living Library · text edition</p>
+        <p className="lib-kicker">{profile.library} · text version</p>
         <h1 className="lib-title mt-2 text-[2.6rem]">Hey, I’m Hridya!</h1>
-        <p className="mt-3 text-[1.05rem] leading-relaxed">I’ve made a little world out of the things I love. This is the same library as a plain page: every shelf, nothing to load.</p>
+        <p className="mt-3 text-[1.05rem] leading-relaxed">This is my portfolio as a plain page: everything from the 3D library, nothing to load.</p>
         <div className="mt-6 max-w-md">
           <Links />
         </div>

@@ -308,7 +308,7 @@ function Reading() {
 function Lounge() {
   return (
     <div>
-      <p className="lib-note">Words that stayed: one line per book, each checked against its source.</p>
+      <p className="lib-note">One line from each book, checked against its source.</p>
       <ul className="lib-rows mt-5">
         {bookPages.map((b) => (
           <li key={b.id} className="!py-6">

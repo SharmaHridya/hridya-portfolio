@@ -1,10 +1,10 @@
 import { useAnimations } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import gsap from 'gsap'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { preloadModel, useModel } from '../world/model'
 import { camLock } from '../camera/lock'
+import { facing, glide } from '../camera/tourPath'
 import { prefersReducedMotion, roomInView, useLibrary } from '../store'
 import { DESK_SPOT, FACE } from '../world/deskSpot'
 import { desk } from '../world/deskMarks'
@@ -22,7 +22,7 @@ import { usePosedBones } from './usePosedBones'
 
 export const HRIDYA_URL = '/models/characters/hridya.glb'
 const STAND = new THREE.Vector3(4.5, 0, 2.05) // behind the counter (top 1.05 m), facing the room (+Z)
-const NEAR = 1.5 // walking this close to the desk spot is enough to say hello
+const NEAR = 1.5 // walking this close to the desk spot is enough to say hello, or to her from behind: she sees them round
 
 /** What she does while she waits, in no fixed order, but never the same thing twice running. */
 const PASTIMES: GestureName[] = ['sip', 'glasses', 'chin', 'look', 'hair', 'shrug', 'offer']
@@ -101,7 +101,7 @@ export function DeskHridya() {
         // Someone in a hurry: she is already looking up.
         lookOn.current = true
         play('wave', 0.25, true)
-        at(1100, () => useLibrary.getState().setGreeting('talking'))
+        at(useLibrary.getState().entry === 'inside' ? 2000 : 1100, () => useLibrary.getState().setGreeting('talking'))
       } else {
         // Beat by beat, while the camera settles (1.6 s): keep reading a moment, then notice.
         at(700, () => play('desk_notice', 0.45, true)) // close the ledger 0.2-0.9 s in, head up 0.8-1.7 s in
@@ -135,35 +135,14 @@ export function DeskHridya() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [greeting, actions])
 
-  // The camera settles across the counter from her when the welcome starts.
+  // The camera comes round to the front of the counter when the welcome starts, and gets there even if she speaks first.
+  const welcoming = greeting === 'approaching' || greeting === 'talking'
   useEffect(() => {
     // On the way in from the garden the entrance has the camera, and brings it here itself.
-    if (greeting !== 'approaching' || useLibrary.getState().entry !== 'inside') return
-    const from = camera.position.clone()
-    const q0 = camera.quaternion.clone()
-    const q1 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(DESK_SPOT, FACE, camera.up))
-    if (from.distanceTo(DESK_SPOT) < 0.05) return
-    camLock.busy = true
-    const p = { t: 0 }
-    const tw = gsap.to(p, {
-      t: 1,
-      duration: prefersReducedMotion() ? 0.01 : 1.6,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        camera.position.lerpVectors(from, DESK_SPOT, p.t)
-        camera.quaternion.slerpQuaternions(q0, q1, p.t)
-      },
-      onComplete: () => {
-        camLock.busy = false
-        camLock.resync = true
-      },
-    })
-    return () => {
-      tw.kill()
-      camLock.busy = false
-      camLock.resync = true
-    }
-  }, [greeting, camera])
+    if (!welcoming || useLibrary.getState().entry !== 'inside') return
+    if (camera.position.distanceTo(DESK_SPOT) < 0.05) return
+    return glide(camera, { pos: DESK_SPOT, quat: facing(DESK_SPOT, FACE) })
+  }, [welcoming, camera])
 
   /** What she is in the middle of, if anything. */
   const whatNow = (dt: number): Pose | null => {
@@ -214,7 +193,7 @@ export function DeskHridya() {
     if (entry === 'inside' && greeting === 'pending' && !camLock.busy && !useLibrary.getState().touring) {
       const dx = camera.position.x - DESK_SPOT.x
       const dz = camera.position.z - DESK_SPOT.z
-      if (dx * dx + dz * dz < NEAR * NEAR) greetHridya()
+      if (dx * dx + dz * dz < NEAR * NEAR || Math.hypot(camera.position.x - STAND.x, camera.position.z - STAND.z) < NEAR) greetHridya()
     }
     // Once she has looked up, her head follows the visitor a little (on top of the animation).
     lookWeight.current = THREE.MathUtils.damp(lookWeight.current, lookOn.current ? 1 : 0, 2.2, dt)
@@ -235,7 +214,7 @@ export function DeskHridya() {
     tmp.q.premultiply(tmp.look)
     head.quaternion.copy(tmp.pq.invert().multiply(tmp.q))
     if (pose) rig.arms(pose)
-    rig.carry(!!pose?.cup, dt)
+    rig.carry(!!pose?.sip?.held, dt)
   })
 
   return (

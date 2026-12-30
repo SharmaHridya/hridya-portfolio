@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { preloadModel, useModel } from '../world/model'
 import { prefersReducedMotion, roomInView } from '../store'
 import { gently } from '../world/gently'
+import { SMALL } from '../small'
 import { roomProbe } from '../world/roomProbe'
 import { usePosedBones } from './usePosedBones'
 
@@ -138,7 +139,7 @@ function Npc({ url, clip, pos, yaw, near, notice, piece, later }: Regular) {
 export function Regulars({ later = false }: { later?: boolean }) {
   return (
     <>
-      {REGULARS.filter((r) => !!r.later === later).map((r) => (
+      {REGULARS.map((r) => ({ ...r, later: SMALL || r.later })).filter((r) => !!r.later === later).map((r) => (
         <Suspense key={r.url} fallback={null}>
           <Npc {...r} />
         </Suspense>
@@ -147,4 +148,4 @@ export function Regulars({ later = false }: { later?: boolean }) {
   )
 }
 
-REGULARS.forEach((r) => !r.later && preloadModel(r.url))
+if (!SMALL) REGULARS.forEach((r) => !r.later && preloadModel(r.url))

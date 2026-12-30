@@ -19,6 +19,9 @@
   width: auto;
   max-width: none;
   translate: -50% 0;
+  /* A step nearer the gate for those who can't wait for it to open. */
+  scale: calc(1 + var(--lean, 0) * 0.16);
+  transition: scale 0.5s var(--ease-out-expo);
 }
 .lib-arrival-scene {
   position: absolute;
@@ -53,57 +56,8 @@
   color: #f6ead2;
   text-shadow: 0 2px 34px rgba(8, 16, 32, 0.95), 0 0 90px rgba(8, 16, 32, 0.9);
 }
-/* Set on the mist beneath the writing, between two rules that draw outwards as the library loads. */
-.lib-arrival-sub {
-  position: absolute;
-  inset-inline: 1rem;
-  top: var(--under, 66%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1rem;
-  font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 1.9vw, 1.7rem);
-  font-weight: 500;
-  text-align: center;
-  color: #14233c;
-  pointer-events: none;
-}
-.lib-arrival-sub::before,
-.lib-arrival-sub::after {
-  content: '';
-  width: min(12vw, 9rem);
-  height: 1px;
-  background: linear-gradient(to left, #14233c, transparent);
-  transform-origin: right;
-}
-.lib-arrival-sub::after {
-  background: linear-gradient(to right, #14233c, transparent);
-  transform-origin: left;
-}
-.lib-arrival[data-started='true'] .lib-arrival-sub {
-  visibility: hidden;
-}
-.lib-arrival[data-written='true'] .lib-arrival-sub {
-  visibility: visible;
-}
-.lib-arrival[data-written='true'] .lib-arrival-sub span {
-  animation: lib-rise 0.7s var(--ease-out-expo) both;
-}
-.lib-arrival[data-written='true'] .lib-arrival-sub::before,
-.lib-arrival[data-written='true'] .lib-arrival-sub::after {
-  animation: lib-rule 0.8s 0.15s var(--ease-out-expo) both;
-}
-@keyframes lib-rule {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(var(--loaded, 1));
-  }
-}
 @media (max-width: 767px) {
-  .lib-skip {
+  .lib-arrival .lib-skip {
     inset-inline: 0;
     bottom: 1.25rem;
     width: fit-content;
@@ -112,26 +66,6 @@
   .lib-arrival .lib-arrival-hints {
     bottom: 5rem;
   }
-}
-@media (max-width: 639px) {
-  .lib-arrival-sub {
-    gap: 0.7rem;
-    font-size: 1.12rem;
-    white-space: nowrap;
-  }
-  .lib-arrival-sub::before,
-  .lib-arrival-sub::after {
-    width: 7vw;
-  }
-}
-/* It goes with the mist it is written on. */
-.lib-arrival[data-phase='ready'] .lib-arrival-sub {
-  opacity: calc(1 - var(--open, 0) * 5);
-  scale: calc(1 + var(--open, 0) * 0.5);
-}
-.lib-arrival-name,
-.lib-arrival-sub {
-  transition: opacity 0.25s;
 }
 .lib-arrival[data-phase='leaving'] > * {
   opacity: 0;
@@ -217,6 +151,14 @@
   color: #f6ead2;
   text-shadow: 0 1px 12px rgba(8, 16, 32, 0.95), 0 0 3px rgba(8, 16, 32, 0.8);
 }
+.lib-arrival-share::after {
+  content: var(--share, '');
+  display: inline-block;
+  min-width: 3.2ch;
+  margin-left: 0.35ch;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
 /* A drop running down a line: this way. */
 .lib-arrival-hints i {
   display: block;
@@ -253,12 +195,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* No mist to read against: the words sit straight on the evening. */
   .lib-arrival-scene::after {
     animation: none;
-  }
-  .lib-arrival-sub {
-    color: #f6ead2;
-    text-shadow: 0 1px 14px rgba(8, 16, 32, 0.95);
   }
 }

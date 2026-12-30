@@ -8,7 +8,7 @@ import type { Writing } from './handwriting'
 // busy unpacking the library.
 
 export type Layout = { w: number; h: number; dpr: number; writing: Writing }
-export type GlassMessage = { layout: Layout } | { scene: string } | { hurry: true } | { open: number; look: [x: number, y: number] } | { canvas: OffscreenCanvas }
+export type GlassMessage = { layout: Layout } | { scene: string } | { hurry: true } | { open: number; live: boolean; look: [x: number, y: number] } | { canvas: OffscreenCanvas }
 
 /** The story, in ms from the first frame. */
 export const BEATS = { breath: 900, misted: 2300, write: 2100, written: 5000 }
@@ -61,7 +61,8 @@ export function createGlass(canvas: Sheet) {
   let t = 0 // ms into the story
   let rate = 1
   let last = 0
-  let open = -1 // how far the mist has cleared, 0..1; below 0 until the live garden is behind the glass
+  let open = 0 // how far the mist has cleared, 0..1
+  let live = false // the real garden is behind the glass, not the picture of it
   let outside = 1 // how much of the snow is still ours to draw
   const look = { x: 0, y: 0, tx: 0, ty: 0 }
   let drips: Drip[] = []
@@ -171,11 +172,9 @@ export function createGlass(canvas: Sheet) {
 
   const drip = (x: number, y: number, chance: number) => {
     if (!l || drips.length >= DRIPS || Math.random() > chance) return
-    // The words beneath the name stay dry.
-    const { bottom, finger } = l.writing
-    const above = y < bottom && Math.abs(x - l.w / 2) < Math.max(210, l.w * 0.16)
+    const { finger } = l.writing
     const reach = l.h * (0.05 + Math.random() ** 2 * 0.3)
-    drips.push({ x, y, r: finger * (0.13 + Math.random() * 0.1), left: above ? Math.min(reach, bottom - y - 10) : reach, wait: 0.15 + Math.random() * 1.1, s: Math.random() * 50 })
+    drips.push({ x, y, r: finger * (0.13 + Math.random() * 0.1), left: reach, wait: 0.15 + Math.random() * 1.1, s: Math.random() * 50 })
   }
 
   const write = (t: number) => {
@@ -235,10 +234,10 @@ export function createGlass(canvas: Sheet) {
         if (!image) return
         scene = image
         breathe()
-      } else if ('hurry' in m) rate = 3.5
+      } else if ('hurry' in m) rate = 4
       else if ('open' in m) {
-        // The live garden is behind the glass, and this much of the mist has cleared.
         open = m.open
+        live = m.live
         look.tx = m.look[0]
         look.ty = m.look[1]
       }
@@ -253,15 +252,15 @@ export function createGlass(canvas: Sheet) {
       // Once they are on their way in, nobody is watching the drips.
       if (open <= 0) run(t, dt * rate)
       // After the writing only drips change it, and slowly.
-      if (++since > (open < 0 ? 0 : 3) && stale) {
+      if (++since > (t < BEATS.written + 200 ? 0 : 3) && stale) {
         pane.mist(mist.canvas)
         stale = false
         since = 0
       }
       const { w, h } = l
-      const k = Math.max(0, open)
+      const k = open
       // The live garden has snow of its own.
-      if (open >= 0) outside = Math.max(0, outside - dt * 2)
+      if (live) outside = Math.max(0, outside - dt * 2)
       // The pane is nearer than the garden: it shifts against it with the pointer, and slides past on the way in.
       look.x += (look.tx - look.x) * (1 - Math.exp(-dt * 4))
       look.y += (look.ty - look.y) * (1 - Math.exp(-dt * 4))

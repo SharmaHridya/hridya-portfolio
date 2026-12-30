@@ -25,6 +25,12 @@ LAYOUT.zones.contact.look = [-3.86, 0.95, 4.7]
 // On a phone, one print squarely rather than the gap between two.
 if (window.innerWidth < 768) LAYOUT.zones.achievements.look[0] = LAYOUT.zones.achievements.stand[0] = -4.75
 
+// The way through to the study alcove, between the bookcases: the two floors only touch there, which left a seam nobody
+// could step over.
+LAYOUT.floor.push({ name: 'passage', min: [-1.3, -5.8], max: [1.3, -4.2] })
+// Behind the front desk is the librarian's side.
+LAYOUT.colliders.push({ name: 'staff', min: [3.225, 0.95], max: [6.5, 2.3], h: 1 })
+
 export const v3 = (p: V3) => new THREE.Vector3(p[0], p[1], p[2])
 export const EYE = 1.6
 

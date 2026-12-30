@@ -18,15 +18,26 @@ const WALK_PX = 2600 // of scrolling, from the glass to the door
 const IDLE = 3500 // ms of standing still before a word of encouragement
 
 const isTouch = () => window.matchMedia('(pointer: coarse)').matches
+/** Somewhere a swipe already means something else. A button isn't: thumbs start on them all the time. */
+const scrolls = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('input, textarea, select, .lib-scroll, [role="dialog"]')
 /** Somewhere a press or a scroll already means something else. */
 const taken = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('button, a, input, textarea, select, .lib-scroll, [role="dialog"]')
+
+/** Older iPhones have canvases for workers, but without the graphics card. */
+function workerCanDraw() {
+  try {
+    return !!new OffscreenCanvas(1, 1).getContext('webgl2')
+  } catch {
+    return false
+  }
+}
 
 /** The glass's canvas, drawn by a worker where the browser allows it and here where it doesn't. */
 function startGlass(host: HTMLElement) {
   const canvas = document.createElement('canvas')
   canvas.className = 'absolute inset-0 size-full'
   host.append(canvas)
-  if ('transferControlToOffscreen' in canvas && typeof Worker !== 'undefined') {
+  if (typeof Worker !== 'undefined' && 'transferControlToOffscreen' in canvas && workerCanDraw()) {
     const worker = new Worker(new URL('./glass.worker.ts', import.meta.url), { type: 'module' })
     const off = canvas.transferControlToOffscreen()
     worker.postMessage({ canvas: off } satisfies GlassMessage, [off])
@@ -55,16 +66,14 @@ function startGlass(host: HTMLElement) {
 }
 
 type Phase = 'writing' | 'ready' | 'leaving' | 'gone'
-type Hint = 'wait' | 'start' | 'idle' | 'none'
+type Hint = 'start' | 'idle' | 'loading' | 'none'
 
 export function Arrival() {
   const arrive = useLibrary((s) => s.arrive)
   const skip = useLibrary((s) => s.skipIntro)
   const skipped = useLibrary((s) => s.skipped)
   const [phase, setPhase] = useState<Phase>('writing')
-  const [hint, setHint] = useState<Hint>('wait')
-  const [started, setStarted] = useState(false)
-  const [written, setWritten] = useState(false)
+  const [hint, setHint] = useState<Hint>('none')
   const [cut, setCut] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
@@ -75,8 +84,14 @@ export function Arrival() {
     let at = 0 // ms into the story
     let rate = 1
     let last = 0
-    let sent = -1
     let moved = 0 // when the visitor last got anywhere
+    // While the library is still on its way the mist can already be cleared, over a picture of the garden, and any steps
+    // beyond that are kept for when the gate can open.
+    let wiping = 0 // how far they have asked for it to clear, 0..1
+    let wiped = 0
+    let kept = 0
+    let asked = false // to be shown the way
+    let shown = 0 // of the loading, 0..100
     let now: Phase = 'writing'
     let gone = 0
     const glass = !still && host.current ? startGlass(host.current) : null
@@ -91,21 +106,23 @@ export function Arrival() {
     const layout = () => {
       const [w, h] = [window.innerWidth, window.innerHeight]
       const writing = write(w < 640 || w < h * 0.8 ? ['Hridya', 'Sharma'] : ['Hridya Sharma'], w, h)
-      root.current?.style.setProperty('--under', `${writing.bottom}px`)
       glass?.send({ layout: { w, h, dpr: Math.min(window.devicePixelRatio || 1, 2), writing } })
     }
-    /** Moves them along. Before the garden is ready it hurries the writing, and the first few steps are kept for them. */
-    let kept = 0
+    /** Moves them along: up the path, or before that is there, through the mist. */
     const move = (by: number) => {
       if (walking()) push(by)
-      else if (now === 'writing' && by > 0) {
-        kept = Math.min(0.12, kept + by)
-        hurry()
+      else if (now === 'writing' && !still) {
+        if (by > 0) hurry()
+        const over = wiping + by / MIST - 1
+        wiping = Math.min(1, Math.max(0, wiping + by / MIST))
+        kept = Math.min(0.3, Math.max(0, kept + (over > 0 ? Math.min(by, over * MIST) : Math.min(0, by))))
+        if (by < 0) asked = false
+        root.current?.style.setProperty('--lean', kept.toFixed(3))
       }
     }
     const hurry = () => {
       if (rate > 1) return
-      rate = 3.5
+      rate = 4
       glass?.send({ hurry: true })
     }
     const onWheel = (e: WheelEvent) => {
@@ -118,7 +135,7 @@ export function Arrival() {
     let dragged = false
     const onDown = (e: PointerEvent) => {
       dragged = false
-      grip = taken(e) ? null : { id: e.pointerId, y: e.clientY, from: e.clientY, at: e.timeStamp, v: 0 }
+      grip = (e.pointerType === 'mouse' ? taken(e) : scrolls(e)) ? null : { id: e.pointerId, y: e.clientY, from: e.clientY, at: e.timeStamp, v: 0 }
     }
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') {
@@ -138,9 +155,19 @@ export function Arrival() {
       if (grip && dragged && walking() && e.timeStamp - grip.at < 80) push((grip.v * 160) / (window.innerHeight * 1.5))
       grip = null
     }
+    // The browser would take a swipe for itself (to scroll, or to reload the page) and stop telling us about it.
+    const onTouch = (e: TouchEvent) => {
+      if (grip && e.cancelable) e.preventDefault()
+    }
     /** A click finishes the writing; the next one asks to be shown the way. */
     const go = () => {
-      if (now === 'writing') hurry()
+      if (now === 'writing') {
+        if (rate > 1 || at > BEATS.written - 250) {
+          asked = true
+          wiping = 1
+        }
+        hurry()
+      }
       else if (walking()) approach.led = true
     }
     const onClick = (e: MouseEvent) => {
@@ -160,23 +187,36 @@ export function Arrival() {
       window.addEventListener('pointermove', onMove, opts)
       window.addEventListener('pointerup', onUp, opts)
       window.addEventListener('pointercancel', onUp, opts)
+      window.addEventListener('touchmove', onTouch, { passive: false, signal: ears.signal })
       window.addEventListener('click', onClick, opts)
       window.addEventListener('keydown', onKey, opts)
       layout()
       glass.send({ scene: new URL(window.matchMedia(TALL).matches ? STILL.tall : STILL.wide, location.href).href })
-      setStarted(true)
     }
 
+    let began = 0
+    const t0 = (t: number) => t - (began ||= t)
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame)
       const s = useLibrary.getState()
       const dt = last ? t - last : 0
       last = t
       if (now === 'writing') {
-        const loaded = s.navReady ? 1 : 0.06 + arrivalProgress.value * 0.84
-        if (loaded !== sent) root.current?.style.setProperty('--loaded', String((sent = loaded)))
         at += dt * rate
-        if (at > BEATS.written - 250) setWritten(true)
+        // It gives a little under the first swipe, and the rest of the way once her name is there to be read.
+        const to = at > BEATS.written + 1200 ? wiping : Math.min(wiping, 0.13)
+        wiped += (to - wiped) * (1 - Math.exp(-dt / (asked ? 700 : 160)))
+        if (Math.abs(to - wiped) < 0.002) wiped = to
+        const open = wiped * wiped * (3 - 2 * wiped)
+        if (glass && at > BEATS.breath) {
+          glass.send({ open, live: false, look: [approach.look.x, approach.look.y] })
+          root.current?.style.setProperty('--open', open.toFixed(3))
+        }
+        // The count is of files, and one is far bigger than the rest: time fills in what it can't tell.
+        const share = s.navReady ? 1 : arrivalProgress.value * 0.55 + 0.42 * (1 - Math.exp(-t0(t) / 9000))
+        const next = Math.max(shown, Math.floor(share * 100))
+        if (next !== shown) root.current?.style.setProperty('--share', `'${(shown = next)}%'`)
+        setHint(s.indexOpen || at < BEATS.written ? 'none' : wiped > 0.85 ? 'loading' : wiping > 0.5 ? 'none' : 'start')
       }
       // Someone who already chose where to go (a project link, the index, past all this) is taken there, with no story
       // and no walk.
@@ -191,14 +231,15 @@ export function Arrival() {
         moved = t
         arrive()
         if (kept) push(kept)
+        if (asked) approach.led = true
       }
       if (now === 'ready') {
         if (Math.abs(approach.speed) > 0.004 || approach.led || !walking()) moved = t
         const k = Math.min(1, approach.at / MIST)
-        const open = k * k * (3 - 2 * k)
-        glass?.send({ open, look: [approach.look.x, approach.look.y] })
+        const open = Math.max(k * k * (3 - 2 * k), wiped * wiped * (3 - 2 * wiped))
+        glass?.send({ open, live: true, look: [approach.look.x, approach.look.y] })
         root.current?.style.setProperty('--open', open.toFixed(3))
-        setHint(!walking() ? 'none' : approach.at < 0.02 && !approach.led ? 'start' : t - moved > IDLE ? 'idle' : 'none')
+        setHint(!walking() ? 'none' : approach.at < 0.02 && wiped < 0.3 && !approach.led ? 'start' : t - moved > IDLE ? 'idle' : 'none')
         if (s.entry === 'inside') enter('gone')
       }
       if (now === 'leaving' && t > gone) enter('gone')
@@ -215,7 +256,7 @@ export function Arrival() {
   if (phase === 'gone') return null
   const touch = isTouch()
   return (
-    <div ref={root} className="lib-arrival" data-phase={phase} data-started={started} data-written={written}>
+    <div ref={root} className="lib-arrival" data-phase={phase}>
       <div className="lib-arrival-scene" aria-hidden>
         <picture>
           <source media={TALL} srcSet={STILL.tall} />
@@ -224,9 +265,6 @@ export function Arrival() {
       </div>
       <div ref={host} aria-hidden />
       {still && <p className="lib-title lib-arrival-name">Hridya Sharma</p>}
-      <p className="lib-arrival-sub" aria-hidden>
-        <span>Cold outside. Warm in the library.</span>
-      </p>
       <p role="status" className="sr-only">
         {phase === 'writing' ? 'Opening the library. Press Escape to skip the introduction.' : still ? '' : 'The library is open. Press Enter to be shown in, the down arrow to walk, or Escape to skip.'}
       </p>
@@ -236,6 +274,9 @@ export function Arrival() {
             <i />
             {touch ? 'Swipe up to walk in, or tap and be shown the way' : 'Scroll to walk in, or click and be shown the way'}
           </p>
+          <p data-show={hint === 'loading'} data-out className="lib-arrival-share">
+            Unlocking the gate…
+          </p>
           <p data-show={hint === 'idle'} data-out>
             {touch ? 'Keep swiping, the door is just ahead' : 'Keep scrolling, the door is just ahead'}
           </p>
@@ -243,7 +284,7 @@ export function Arrival() {
       )}
       {!still && (phase === 'writing' || phase === 'ready') && (
         <button type="button" className="lib-skip" disabled={skipped} onClick={skip}>
-          {skipped ? 'Opening the doors…' : 'Skip intro'}
+          {skipped ? <span className="lib-arrival-share">Opening the doors…</span> : 'Skip intro'}
           {!skipped && <span aria-hidden>→</span>}
         </button>
       )}

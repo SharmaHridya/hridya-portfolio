@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { ZoneId } from '../world/layout'
 import { LAYOUT, v3 } from '../world/worldLayout'
-import { standable, type Pose } from './tourPath'
+import { standable } from '../world/paths'
+import type { Pose } from './tourPath'
 
 // Where the camera stands before a shelf, and where a book taken from it is held up: always the largest it can be in
 // whatever part of the screen is free.

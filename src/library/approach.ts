@@ -2,6 +2,8 @@
 // the gate and the mist all follow `at`, forwards or back. Plain numbers, shared by the opening (ui/Arrival.tsx), which
 // runs before three.js has loaded, and the camera (camera/Entrance.tsx).
 
+import { SMALL } from './small'
+
 export const approach = {
   /** Where the visitor has asked to be and where they are, 0 (at the glass) to 1 (in the doorway). */
   to: 0,
@@ -21,9 +23,9 @@ export const MIST = 0.26
 
 export const LED_SECONDS = 9
 /** The quickest anyone can go, however hard they scroll, in walks per second. */
-const HASTE = 0.24
+const HASTE = SMALL ? 0.32 : 0.24
 /** How keenly they catch up. */
-const PULL = 4.6
+const PULL = SMALL ? 7 : 4.6 // a finger expects the picture to move with it
 
 export function push(by: number) {
   approach.led = false

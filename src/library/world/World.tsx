@@ -1,6 +1,7 @@
 import { useLoader } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { SMALL } from '../small'
 import { preloadModel, useModel } from './model'
 import { colourBooks } from './clothColours'
 import { atDusk, BOOK_LIGHT } from './dusk'
@@ -52,7 +53,7 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
   const gltf = useModel(WORLD_URL)
   const manifest = useManifest()
   const groups = Object.keys(manifest.lightmaps)
-  const maps = useLoader(THREE.TextureLoader, groups.map((g) => BASE + manifest.lightmaps[g].file))
+  const maps = useLoader(THREE.TextureLoader, groups.map((g) => BASE + manifest.lightmaps[g].file.replace('lm/', SMALL ? 'lm-phone/' : 'lm/')))
 
   const scene = useMemo(() => {
     const byGroup: Record<string, THREE.Texture> = {}
@@ -126,9 +127,9 @@ export function World({ onReady }: { onReady?: (scene: THREE.Object3D) => void }
         src.needsUpdate = true
         return
       }
-      // The name over the door, gilded and catching the lamplight.
+      // The board over the door has another name on it now: see DoorSign.tsx.
       if (mesh.name.startsWith('sign0')) {
-        mesh.material = new THREE.MeshStandardMaterial({ color: '#e9b765', metalness: 0.35, roughness: 0.35, emissive: '#c9782c', emissiveIntensity: 0.55 })
+        mesh.visible = false
         return
       }
       const key = src.uuid + g + channel

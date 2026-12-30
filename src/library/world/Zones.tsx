@@ -36,7 +36,7 @@ function Reception({ lights }: { lights: boolean }) {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.font = `600 52px ${SERIF}`
-      ctx.fillText('The Living Library', cw / 2, ch / 2 - 4)
+      ctx.fillText('Hridya’s Library', cw / 2, ch / 2 - 4)
     },
     [],
   )

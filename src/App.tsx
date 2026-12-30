@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 
 const LibraryPage = lazy(() => import('./library/LibraryPage'))
 
-// The Living Library is the whole site. Addresses from the earlier one still work: a case study opens its book,
+// The library is the whole site. Addresses from the earlier one still work: a case study opens its book,
 // and anything else leads to the front door.
 export default function App() {
   return (

@@ -1,5 +1,5 @@
 import { AdaptiveDpr, PerformanceMonitor, useProgress } from '@react-three/drei'
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Entrance, type Doors } from './camera/Entrance'
@@ -10,9 +10,11 @@ import { DeskHridya, greetHridya } from './characters/DeskHridya'
 import { Guests } from './characters/Guests'
 import { Regulars } from './characters/Npc'
 import { Ears } from './sound/Ears'
+import { SMALL } from './small'
 import { useLibrary } from './store'
 import { arrivalProgress } from './ui/arrivalProgress'
 import { EveningSky } from './world/EveningSky'
+import { DoorSign } from './world/DoorSign'
 import { FrontDetail } from './world/FrontDetail'
 import { GardenGate } from './world/GardenGate'
 import { gateView } from './world/gatePlan'
@@ -63,6 +65,26 @@ function FirstFrames() {
     }
     if (n.current === 4) useLibrary.getState().setNavReady()
   })
+  return null
+}
+
+/** A phone short of memory can take the graphics away. They usually come straight back; if not, say so. */
+function Blackout() {
+  const canvas = useThree((s) => s.gl.domElement)
+  const [dark, setDark] = useState(false)
+  useEffect(() => {
+    let wait = 0
+    const lost = () => (wait = window.setTimeout(() => setDark(true), 4000))
+    const back = () => window.clearTimeout(wait)
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', back)
+    return () => {
+      back()
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', back)
+    }
+  }, [canvas])
+  if (dark) throw new Error('The graphics were lost')
   return null
 }
 
@@ -145,11 +167,12 @@ export default function Scene() {
         <WritingSet />
         <DeskHridya />
         <Regulars />
-        <Guests />
+        {!SMALL && <Guests />}
         <Motes doors={doors} />
         <Lamplight />
         <Snowfall />
         <GardenGate />
+        <DoorSign />
         <Vines />
         <FrontDetail />
         <Cat />
@@ -157,11 +180,17 @@ export default function Scene() {
         <FirstFrames />
       </Suspense>
       {navReady && <Regulars later />}
+      {navReady && SMALL && (
+        <Suspense fallback={null}>
+          <Guests />
+        </Suspense>
+      )}
       <Entrance doors={doors} />
       <FirstPerson />
       <ZoneVisit />
       <Tour />
       <Ears />
+      <Blackout />
     </Canvas>
   )
 }

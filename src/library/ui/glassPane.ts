@@ -177,13 +177,12 @@ export function createPane(canvas: Sheet) {
       const night = 0.34 * s.misted * (1 - Math.min(1, s.open / 0.4))
       gl.clearColor((7 / 255) * night, (14 / 255) * night, (32 / 255) * night, night)
       gl.clear(gl.COLOR_BUFFER_BIT)
-      if (s.open >= 1) return
       if (s.outside > 0) {
         snow({ size, t: s.t, px, outside: s.outside })
         gl.bindVertexArray(flakes.array)
         gl.drawArrays(gl.POINTS, 0, FLAKES)
       }
-      if (s.misted <= 0) return
+      if (s.misted <= 0 || s.open >= 1) return
       pane({ size, shift: s.shift, near: s.near, misted: s.misted, open: s.open, reach: s.reach, mist: 0, far: 1 })
       gl.bindVertexArray(quad.array)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

@@ -58,8 +58,6 @@ export type Writing = {
   finger: number
   /** Where the last line's letters stand. */
   foot: number
-  /** Where the writing ends, for whatever is set beneath it. */
-  bottom: number
 }
 
 /** Sets `lines` in the middle of a `w` by `h` window. */
@@ -101,5 +99,5 @@ export function write(lines: string[], w: number, h: number): Writing {
     strokes[i + 2] /= at
     strokes[i + 3] /= at
   }
-  return { points: new Float32Array(points), strokes: new Float32Array(strokes), finger: 13.5 * s, foot: top + tall * s, bottom: top + (tall + 54) * s }
+  return { points: new Float32Array(points), strokes: new Float32Array(strokes), finger: 13.5 * s, foot: top + tall * s }
 }
